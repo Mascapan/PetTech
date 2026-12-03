@@ -128,7 +128,7 @@ sealed interface RecordTarget {
 
 // ---------------- Accesos ----------------
 
-enum class AccessStatus { PENDING, APPROVED, REJECTED, REVOKED, EXPIRED, UNKNOWN;
+enum class AccessStatus { PENDING, APPROVED, REJECTED, REVOKED, EXPIRED, FINISHED, UNKNOWN;
 
     companion object {
         fun fromApi(value: String) = entries.firstOrNull { it.name == value } ?: UNKNOWN

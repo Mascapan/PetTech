@@ -2,7 +2,7 @@
 {% block content %}
 <div class="top"><div><h1>Cuadros de análisis</h1>
 <p class="sub">Cifras agregadas de la red PetTech. No incluye datos clínicos de mascotas concretas.</p></div>
-<a class="btn" href="{% url 'portal:admin-clinic-new' %}">＋ Nueva veterinaria</a></div>
+<a class="btn" href="{% url 'portal:admin-clinic-new' %}">+ Nueva veterinaria</a></div>
 
 <div class="kpis">
   <div class="kpi"><div class="v">{{ m.kpis.tutors }}</div><div class="l">Tutores registrados</div></div>
@@ -24,7 +24,6 @@
     <p class="muted">Responde al problema de horarios desactualizados: idealmente todo en "confirmado y vigente".</p></div>
   <div class="card"><h2>Registros clínicos nuevos (últimos 14 días)</h2><div class="chart-box"><canvas id="c6"></canvas></div></div>
 </div>
-<p class="muted">Generado el {{ m.generated_at|date:"d-m-Y H:i" }}. Los datos de demostración están marcados como [DEMO]/[SIMULADO].</p>
 {{ m.charts|json_script:"charts" }}{{ m.requests.by_status|json_script:"status" }}
 {% endblock %}
 {% block scripts %}

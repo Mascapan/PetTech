@@ -24,6 +24,8 @@ sealed interface SessionState {
 class SessionManager(
     private val store: SessionStore,
     private val scope: CoroutineScope,
+    /** Borra los datos locales de la cuenta (copia sin conexión) al cerrar o vencer la sesión. */
+    private val onSessionEnded: suspend () -> Unit = {},
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -43,7 +45,10 @@ class SessionManager(
             token = stored.token
             _state.value = SessionState.LoggedIn(stored.toUser())
         } else {
-            if (stored != null) store.clear()
+            if (stored != null) {
+                store.clear()
+                runCatching { onSessionEnded() }
+            }
             _state.value = SessionState.LoggedOut()
         }
     }
@@ -66,6 +71,7 @@ class SessionManager(
     suspend fun end(reason: LogoutReason) {
         token = null
         store.clear()
+        runCatching { onSessionEnded() }
         _state.value = SessionState.LoggedOut(reason)
     }
 

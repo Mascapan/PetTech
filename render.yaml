@@ -52,7 +52,7 @@ services:
       - key: PETTECH_APK_URL
         value: https://github.com/Mascapan/PetTech/releases/latest/download/PetTech.apk
       - key: PETTECH_APK_VERSION
-        value: "0.4.1"
+        value: "0.6.0"
       # Datos SIMULADOS para pruebas manuales (seed_simulacion): "1" los crea, "remove" los elimina,
       # vacío no hace nada. Quitar antes de un piloto con usuarios reales.
       - key: PETTECH_SIM_DATA

@@ -40,6 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +71,8 @@ fun ClinicSearchScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(selectedId) { if (selectedId != null) listState.animateScrollToItem(0) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         viewModel.onPermissionResult(it.values.any { granted -> granted })
     }
@@ -98,19 +103,10 @@ fun ClinicSearchScreen(
             })
             if (ui.loading || ui.locating) LinearProgressIndicator(Modifier.fillMaxWidth())
 
-            ClinicsMap(
-                point = ui.point,
-                clinics = ui.clinics,
-                selectedId = selectedId,
-                onSelect = { selectedId = it },
-                onLongPress = { lat, lng ->
-                    selectedId = null
-                    viewModel.setMapPoint(lat, lng)
-                },
-            )
-
+            // Listado de veterinarias arriba y mapa compacto abajo (tocar un marcador muestra su tarjeta al inicio).
             LazyColumn(
                 Modifier.weight(1f),
+                state = listState,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -180,6 +176,19 @@ fun ClinicSearchScreen(
                     }
                 }
             }
+            Spacer(Modifier.height(4.dp))
+            ClinicsMap(
+                point = ui.point,
+                clinics = ui.clinics,
+                selectedId = selectedId,
+                onSelect = { selectedId = it },
+                onLongPress = { lat, lng ->
+                    selectedId = null
+                    viewModel.setMapPoint(lat, lng)
+                },
+            )
+
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
@@ -298,7 +307,7 @@ fun ClinicTags(clinic: Clinic) {
             StatusTag("Atiende urgencias", TagColors.RedBg, TagColors.Red)
         }
         if (clinic.inPetTechNetwork) {
-            StatusTag("✓ Red PetTech", TagColors.TealBg, TagColors.Teal)
+            StatusTag("✓ Red PetTech", TagColors.BrandBg, TagColors.Brand)
         } else {
             StatusTag("Directorio · no afiliada", TagColors.GreyBg, TagColors.Grey)
         }

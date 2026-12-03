@@ -32,8 +32,8 @@ android {
         applicationId = "cl.pettech.app"
         minSdk = 28 // Android 9 (RNF-06)
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 7
+        versionName = "0.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -2,7 +2,7 @@
 {% block content %}
 <div class="top"><div><h1>{{ clinic.name }}</h1><p class="sub">{{ clinic.address }}, {{ clinic.commune }} · {{ clinic.phone|default:"sin teléfono" }}</p></div>
 <div class="inline wrap">
-{% if not clinic.account %}<a class="btn" href="{% url 'portal:admin-clinic-affiliate' clinic.pk %}">🤝 Afiliar a la Red PetTech</a>{% endif %}
+{% if not clinic.account %}<a class="btn" href="{% url 'portal:admin-clinic-affiliate' clinic.pk %}">Afiliar a la Red PetTech</a>{% endif %}
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_network">
 <button class="btn ghost">{% if clinic.accepts_pettech_records %}Quitar de la red PetTech{% else %}Incluir en la red PetTech{% endif %}</button></form>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_active">

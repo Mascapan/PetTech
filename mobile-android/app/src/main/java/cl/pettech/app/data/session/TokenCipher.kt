@@ -36,22 +36,28 @@ class TokenCipher(private val keyAlias: String = "pettech_session_key") {
         return generator.generateKey()
     }
 
-    fun encrypt(plainText: String): String {
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val iv = cipher.iv
-        val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
-        return Base64.encodeToString(iv + encrypted, Base64.NO_WRAP)
-    }
+    fun encrypt(plainText: String): String =
+        Base64.encodeToString(encryptBytes(plainText.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
 
     /** Devuelve null si el dato está dañado o la clave cambió (p. ej., datos restaurados). */
     fun decrypt(encoded: String): String? = runCatching {
-        val bytes = Base64.decode(encoded, Base64.NO_WRAP)
-        val iv = bytes.copyOfRange(0, IV_LENGTH)
-        val payload = bytes.copyOfRange(IV_LENGTH, bytes.size)
+        decryptBytes(Base64.decode(encoded, Base64.NO_WRAP))?.let { String(it, Charsets.UTF_8) }
+    }.getOrNull()
+
+    /** Cifra bytes: el resultado es IV (12 bytes) + texto cifrado con etiqueta GCM. */
+    fun encryptBytes(plain: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        return cipher.iv + cipher.doFinal(plain)
+    }
+
+    /** Devuelve null si el dato está dañado, fue alterado o la clave cambió. */
+    fun decryptBytes(data: ByteArray): ByteArray? = runCatching {
+        val iv = data.copyOfRange(0, IV_LENGTH)
+        val payload = data.copyOfRange(IV_LENGTH, data.size)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
-        String(cipher.doFinal(payload), Charsets.UTF_8)
+        cipher.doFinal(payload)
     }.getOrNull()
 
     private companion object {

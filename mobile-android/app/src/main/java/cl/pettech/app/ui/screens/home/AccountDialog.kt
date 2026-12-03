@@ -3,7 +3,10 @@ package cl.pettech.app.ui.screens.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,9 +22,10 @@ import androidx.compose.ui.unit.dp
 import cl.pettech.app.domain.model.User
 import cl.pettech.app.ui.components.openUrl
 import cl.pettech.app.ui.components.webUrl
+import cl.pettech.app.ui.theme.AppTheme
 
 /**
- * Menú "Mi cuenta": política de privacidad, solicitud de eliminación de la cuenta (requisito de
+ * Menú "Mi cuenta": tema de la app (naranja o gris, solo para la sesión), política de privacidad, solicitud de eliminación de la cuenta (requisito de
  * Google Play y derecho del titular, Ley 21.719) y cierre de sesión.
  */
 @Composable
@@ -30,6 +34,8 @@ fun AccountDialog(
     onDismiss: () -> Unit,
     onLogout: () -> Unit,
     onRequestDeletion: () -> Unit,
+    theme: AppTheme = AppTheme.NARANJA,
+    onThemeChange: (AppTheme) -> Unit = {},
 ) {
     val context = LocalContext.current
     var confirmDeletion by rememberSaveable { mutableStateOf(false) }
@@ -63,6 +69,22 @@ fun AccountDialog(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(user?.fullName.orEmpty(), style = MaterialTheme.typography.titleMedium)
                 Text(user?.email.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                HorizontalDivider(Modifier.fillMaxWidth())
+                Text("Tema de la app", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppTheme.entries.forEach { option ->
+                        FilterChip(
+                            selected = theme == option,
+                            onClick = { onThemeChange(option) },
+                            label = { Text(option.label) },
+                        )
+                    }
+                }
+                Text(
+                    "Se guarda para tu cuenta en este teléfono; no cambia para otros usuarios.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 HorizontalDivider(Modifier.fillMaxWidth())
                 TextButton(onClick = { openUrl(context, webUrl("privacidad/")) }) { Text("Política de privacidad") }
                 TextButton(onClick = { confirmDeletion = true }) {

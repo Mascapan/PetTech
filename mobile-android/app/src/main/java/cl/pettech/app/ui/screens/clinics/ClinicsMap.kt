@@ -25,6 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -48,13 +53,13 @@ import org.osmdroid.views.overlay.Marker
 import java.io.File
 import org.osmdroid.util.GeoPoint as OsmPoint
 
-private const val NETWORK_COLOR = 0xFF00796B.toInt()
+private const val NETWORK_COLOR = 0xFFC05A00.toInt()
 private const val DIRECTORY_COLOR = 0xFF8A9A98.toInt()
 private const val USER_COLOR = 0xFF1D4E89.toInt()
 
 /**
  * Mapa OpenStreetMap (osmdroid) con la ubicación de búsqueda y las veterinarias (DEC-030).
- * - Verde azulado con ✓: veterinarias de la Red PetTech. Gris: directorio (no afiliadas).
+ * - Naranja con ✓: veterinarias de la Red PetTech. Gris: directorio (no afiliadas).
  * - Tocar un marcador lo selecciona; mantener presionado el mapa busca desde ese punto.
  * No requiere clave ni facturación. La atribución "© OpenStreetMap" es obligatoria y se muestra en el mapa.
  */
@@ -65,7 +70,7 @@ fun ClinicsMap(
     selectedId: String?,
     onSelect: (String?) -> Unit,
     onLongPress: (Double, Double) -> Unit,
-    height: Dp = 280.dp,
+    height: Dp = 220.dp,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -102,10 +107,18 @@ fun ClinicsMap(
         }
     }
 
-    Box(Modifier.fillMaxWidth().height(height)) {
+    // Mapa en una tarjeta con márgenes y bordes redondeados, alineado con el resto de la app.
+    Box(
+        Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
+    ) {
         AndroidView(
-            factory = { mapView },
-            modifier = Modifier.fillMaxWidth().height(height),
+            factory = { mapView.apply { clipToOutline = true } },
+            modifier = Modifier.fillMaxSize().clipToBounds(),
             update = { map ->
                 map.overlays.clear()
                 map.overlays.add(

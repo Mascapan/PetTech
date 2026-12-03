@@ -73,7 +73,7 @@ data class ProfessionalHomeUiState(
 
 /**
  * Flujo del veterinario (HU-16): ingresa el CÓDIGO PetTech que le entrega el tutor y solicita acceso.
- * Cuando el tutor autoriza, puede abrir la ficha clínica durante 24 h. El código por sí solo no da acceso.
+ * Cuando el tutor autoriza, puede abrir la ficha clínica durante 1 hora. El código por sí solo no da acceso.
  */
 class ProfessionalHomeViewModel(
     private val access: AccessRepository,
@@ -206,7 +206,7 @@ fun ProfessionalHomeScreen(
                 SectionCard("Ingresar código PetTech") {
                     Text(
                         "Pide al tutor el código de su mascota. Al enviarlo, el tutor recibirá la solicitud y decidirá " +
-                            "si autoriza a tu establecimiento a ver y registrar en la ficha clínica por 24 horas.",
+                            "si autoriza a tu establecimiento a ver y registrar en la ficha clínica por 1 hora.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     ui.errorMessage?.let { ErrorBanner(it) }
@@ -255,6 +255,7 @@ private fun ProRequestCard(req: AccessRequest, onOpen: () -> Unit) {
                     AccessStatus.PENDING -> TagColors.AmberBg to TagColors.Amber
                     AccessStatus.APPROVED -> TagColors.GreenBg to TagColors.Green
                     AccessStatus.REJECTED, AccessStatus.REVOKED -> TagColors.RedBg to TagColors.Red
+                    AccessStatus.FINISHED -> TagColors.BlueBg to TagColors.Blue
                     else -> TagColors.GreyBg to TagColors.Grey
                 }
                 StatusTag(req.statusLabel, bg, fg)

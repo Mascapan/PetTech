@@ -62,6 +62,13 @@ class User(AbstractBaseUser, PermissionsMixin):
     full_name = models.CharField("nombre completo", max_length=150)
     role = models.CharField("rol", max_length=20, choices=Role.choices, default=Role.TUTOR)
 
+    class UiTheme(models.TextChoices):
+        NARANJA = "naranja", "Naranja"
+        GRIS = "gris", "Gris"
+
+    # Preferencia visual de cada usuario en el portal (no afecta a otros usuarios ni a las páginas públicas).
+    ui_theme = models.CharField("tema del portal", max_length=10, choices=UiTheme.choices, default=UiTheme.NARANJA)
+
     is_active = models.BooleanField(
         "activa",
         default=True,

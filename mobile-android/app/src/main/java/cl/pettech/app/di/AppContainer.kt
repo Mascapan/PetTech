@@ -4,6 +4,7 @@ import android.content.Context
 import cl.pettech.app.BuildConfig
 import cl.pettech.app.data.local.CardTextRecognizer
 import cl.pettech.app.data.local.LocationProvider
+import cl.pettech.app.data.local.OfflineStore
 import cl.pettech.app.data.local.PetPhotoStore
 import cl.pettech.app.data.local.PhotoTools
 import cl.pettech.app.data.remote.ApiErrorParser
@@ -15,12 +16,15 @@ import cl.pettech.app.data.repository.ClinicRepository
 import cl.pettech.app.data.repository.ClinicalRecordRepository
 import cl.pettech.app.data.repository.PetRepository
 import cl.pettech.app.data.session.SessionManager
+import cl.pettech.app.data.session.SessionState
 import cl.pettech.app.data.session.SessionStore
 import cl.pettech.app.data.session.TokenCipher
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -43,10 +47,35 @@ class AppContainer(context: Context) {
         coerceInputValues = true
     }
 
+    /** Carnet sin conexión (DEC-036): copia cifrada con su propia clave del Keystore. */
+    private val offlineCipher = TokenCipher(keyAlias = "pettech_offline_key")
+    val offlineStore = OfflineStore(
+        dir = File(context.applicationContext.filesDir, "offline"),
+        json = json,
+        encrypt = offlineCipher::encryptBytes,
+        decrypt = offlineCipher::decryptBytes,
+    )
+
+    /** Tema elegido por cada usuario (naranja por defecto); se conserva por cuenta en este teléfono. */
+    val themeStore = cl.pettech.app.ui.theme.AppThemeStore(context.applicationContext)
+
     val sessionManager = SessionManager(
         store = SessionStore(context.applicationContext, TokenCipher(), json),
         scope = appScope,
+        onSessionEnded = {
+            offlineStore.clear()
+            cl.pettech.app.data.access.AccessAlerts.clear(context.applicationContext)
+        },
     )
+
+    init {
+        // Al iniciar o cerrar sesión se aplica el tema guardado de esa cuenta (naranja si no hay sesión).
+        appScope.launch {
+            sessionManager.state.collect { state ->
+                themeStore.activate((state as? SessionState.LoggedIn)?.user?.id)
+            }
+        }
+    }
 
     private val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         // El servidor del piloto (plan gratuito de Render) se suspende sin tráfico y tarda ~1 min en volver:
@@ -78,8 +107,8 @@ class AppContainer(context: Context) {
     private val errorParser = ApiErrorParser(json)
 
     val authRepository = AuthRepository(api, sessionManager, errorParser)
-    val petRepository = PetRepository(api, errorParser)
-    val clinicalRecordRepository = ClinicalRecordRepository(api, errorParser)
+    val petRepository = PetRepository(api, errorParser, offlineStore)
+    val clinicalRecordRepository = ClinicalRecordRepository(api, errorParser, offlineStore)
     val accessRepository = AccessRepository(api, errorParser)
     val clinicRepository = ClinicRepository(api, errorParser)
 

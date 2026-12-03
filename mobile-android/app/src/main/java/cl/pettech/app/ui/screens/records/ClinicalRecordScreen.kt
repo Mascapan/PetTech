@@ -66,6 +66,7 @@ import cl.pettech.app.domain.validation.Validators
 import cl.pettech.app.ui.components.ErrorBanner
 import cl.pettech.app.ui.components.FullScreenLoading
 import cl.pettech.app.ui.components.InfoBanner
+import cl.pettech.app.ui.components.OfflineBanner
 import cl.pettech.app.ui.components.KeyValueRow
 import cl.pettech.app.ui.components.PetAvatar
 import cl.pettech.app.ui.components.PetTechTopBar
@@ -110,7 +111,8 @@ fun ClinicalRecordScreen(
             )
         },
         floatingActionButton = {
-            if (ui.record != null) {
+            // Sin conexión la ficha es de solo lectura (DEC-036).
+            if (ui.record != null && !ui.offline) {
                 ExtendedFloatingActionButton(
                     onClick = onAddEntry,
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -139,6 +141,7 @@ fun ClinicalRecordScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ui.errorMessage?.let { item { ErrorBanner(it) } }
+                ui.offlineSince?.let { savedAt -> item { OfflineBanner(savedAt, onRetry = viewModel::load) } }
                 ui.photoMessage?.let { item { InfoBanner(it) } }
                 if (viewModel.isProfessional) {
                     item {
@@ -150,7 +153,7 @@ fun ClinicalRecordScreen(
                 }
                 item { PetHeader(record, (viewModel.target as? RecordTarget.Owner)?.petId) }
                 item { SummaryCard(record) }
-                if (onScanCard != null) {
+                if (onScanCard != null && !ui.offline) {
                     item {
                         OutlinedButton(onClick = onScanCard, modifier = Modifier.fillMaxWidth()) {
                             Text("📷 ¿Tienes el carnet en papel? Escanéalo")
@@ -182,7 +185,7 @@ fun ClinicalRecordScreen(
                 items(entries, key = { it.id }) { entry ->
                     EntryCard(
                         entry = entry,
-                        canCorrect = viewModel.canCorrect(entry),
+                        canCorrect = viewModel.canCorrect(entry) && !ui.offline,
                         onCorrect = { onCorrectEntry(entry.id) },
                         thumbnail = entry.attachments.firstOrNull()?.let { ui.photos[it.id] },
                         onNeedThumbnail = { entry.attachments.firstOrNull()?.let { viewModel.loadPhoto(it.id) } },
@@ -191,7 +194,7 @@ fun ClinicalRecordScreen(
                             entry = entry,
                             photos = ui.photos,
                             uploading = ui.uploadingEntryId == entry.id,
-                            canAdd = viewModel.canAddPhotos,
+                            canAdd = viewModel.canAddPhotos && !ui.offline,
                             onNeedPhoto = viewModel::loadPhoto,
                             onAdd = {
                                 viewModel.clearPhotoMessage()

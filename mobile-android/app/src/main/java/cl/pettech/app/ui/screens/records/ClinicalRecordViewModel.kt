@@ -17,6 +17,8 @@ import cl.pettech.app.domain.model.ClinicalRecord
 import cl.pettech.app.domain.model.EntryOrigin
 import cl.pettech.app.domain.model.EntryType
 import cl.pettech.app.domain.model.RecordTarget
+import cl.pettech.app.domain.model.isConnectivity
+import java.time.Instant
 import cl.pettech.app.ui.appContainer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +45,11 @@ data class ClinicalRecordUiState(
     /** Antecedente al que se está subiendo una foto. */
     val uploadingEntryId: String? = null,
     val photoMessage: String? = null,
+    /** No hay conexión: ficha de la copia guardada en esta fecha (solo tutor, DEC-036). */
+    val offlineSince: Instant? = null,
 ) {
+    val offline: Boolean get() = offlineSince != null
+
     /** Antecedentes visibles con el filtro por tipo (HU-04). */
     val visibleEntries: List<ClinicalEntry>
         get() = record?.entries.orEmpty().filter { filter == null || it.type == filter }
@@ -69,15 +75,28 @@ class ClinicalRecordViewModel(
                     _ui.update { it.copy(myClinicName = r.data) }
                 }
             }
+            val owner = target as? RecordTarget.Owner
+            // Tutor: muestra al instante la copia del teléfono mientras llega la versión del servidor.
+            if (owner != null && _ui.value.record == null) {
+                repository.cachedRecord(owner.petId)?.let { snap -> _ui.update { it.copy(record = snap.data) } }
+            }
             when (val result = repository.load(target)) {
-                is AppResult.Success -> _ui.update { it.copy(loading = false, record = result.data, accessLost = false) }
-                is AppResult.Failure -> _ui.update {
-                    it.copy(
-                        loading = false,
-                        errorMessage = result.error.message,
-                        accessLost = isProfessional && result.error.kind == AppError.Kind.NOT_FOUND,
-                        record = if (isProfessional && result.error.kind == AppError.Kind.NOT_FOUND) null else it.record,
-                    )
+                is AppResult.Success ->
+                    _ui.update { it.copy(loading = false, record = result.data, accessLost = false, offlineSince = null) }
+                is AppResult.Failure -> {
+                    val cached = if (owner != null && result.error.isConnectivity) repository.cachedRecord(owner.petId) else null
+                    _ui.update {
+                        if (cached != null) {
+                            it.copy(loading = false, record = cached.data, offlineSince = cached.savedAt, errorMessage = null)
+                        } else {
+                            it.copy(
+                                loading = false,
+                                errorMessage = result.error.message,
+                                accessLost = isProfessional && result.error.kind == AppError.Kind.NOT_FOUND,
+                                record = if (isProfessional && result.error.kind == AppError.Kind.NOT_FOUND) null else it.record,
+                            )
+                        }
+                    }
                 }
             }
         }

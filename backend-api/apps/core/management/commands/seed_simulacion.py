@@ -267,7 +267,7 @@ class Command(BaseCommand):
             req = AccessRequest.objects.create(
                 pet=pet, clinic=clinic, professional=vet, reason="Atención en consulta",
                 status=AccessRequest.Status.APPROVED, decided_at=when + timedelta(minutes=2),
-                expires_at=when + timedelta(hours=24),
+                expires_at=when + timedelta(hours=1),
             )
             AccessRequest.objects.filter(pk=req.pk).update(created_at=when)
             items = _visit_items(rng, pet, dog, first=(i == 0), skip=skip)

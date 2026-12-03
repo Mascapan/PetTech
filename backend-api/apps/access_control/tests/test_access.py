@@ -72,7 +72,7 @@ class AccessFlowTests(PetTechAPITestCase):
         r = self.approve(req_id)
         self.assertEqual(r.json()["status"], "APPROVED")
         self.assertAlmostEqual(
-            (AccessRequest.objects.get(pk=req_id).expires_at - timezone.now()).total_seconds(), 24 * 3600, delta=60
+            (AccessRequest.objects.get(pk=req_id).expires_at - timezone.now()).total_seconds(), 1 * 3600, delta=60
         )
         self.authenticate(self.vet)
         r = self.client.get(self.record_url())

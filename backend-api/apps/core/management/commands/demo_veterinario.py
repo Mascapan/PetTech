@@ -3,7 +3,7 @@ Simula las acciones de un veterinario de demostración (SOLO desarrollo, DEBUG=T
 
 Útil para demostrar el flujo con un solo emulador:
   python manage.py demo_veterinario solicitar PT-XXXX-XXXX   # vet1 pide acceso con el código PetTech
-  (el tutor autoriza en la app: campanita → Autorizar 24 h)
+  (el tutor autoriza en la app: campanita → Autorizar 1 hora)
   python manage.py demo_veterinario registrar PT-XXXX-XXXX   # vet1 lee la ficha y registra una vacuna [SIMULADO]
 
 Usa los mismos servicios que la API: respeta la autorización del tutor y deja todo en la bitácora.

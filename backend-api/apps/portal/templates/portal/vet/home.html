@@ -1,5 +1,4 @@
 {% extends "portal/base.html" %}{% block title %}Código PetTech{% endblock %}
-{% block head %}{% if has_pending %}<meta http-equiv="refresh" content="15">{% endif %}{% endblock %}
 {% block content %}
 <div class="top"><div><h1>Ingresar código PetTech</h1>
 <p class="sub">{% if membership %}Atiendes en <strong>{{ membership.clinic.name }}</strong>.{% endif %} Pide al tutor el código de su mascota y solicita acceso a la ficha clínica.</p></div></div>
@@ -8,19 +7,57 @@
 <div class="card"><h2>Solicitar acceso</h2><form method="post" novalidate>{% csrf_token %}
 {% include "portal/_field.html" with field=form.public_code %}{% include "portal/_field.html" with field=form.reason %}
 <button class="btn">Solicitar acceso</button></form>
-<p class="muted">El tutor recibe la solicitud en su app y decide. Si autoriza, tu veterinaria tendrá acceso por 24 horas. El código por sí solo no da acceso.</p></div>
+<p class="muted">El tutor recibe una notificación en su app y decide. Si autoriza, tu veterinaria tendrá acceso por 1 hora o hasta que finalices la atención. El código por sí solo no da acceso.</p></div>
 <div class="card"><h2>¿Cómo funciona?</h2><ol>
-<li>Ingresas el código que te muestra el tutor (PT-XXXX-XXXX).</li>
-<li>El tutor ve tu nombre y el de tu veterinaria en su app y autoriza o rechaza.</li>
-<li>Con autorización vigente abres la ficha, revisas antecedentes de cualquier veterinaria de la red y registras la atención.</li>
-<li>Todo queda en una bitácora que el tutor puede ver.</li></ol></div>
+<li>Ingresas el código que te muestra el tutor (PT-XXXX-XXXX); los guiones se agregan solos.</li>
+<li>El tutor recibe la notificación con tu nombre y el de tu veterinaria, y autoriza o rechaza.</li>
+<li>Apenas autoriza, la ficha se abre sola en esta pantalla: revisas los antecedentes y registras la atención.</li>
+<li>Al terminar, presionas <strong>Finalizar atención</strong> y el acceso se cierra. Todo queda en la bitácora del tutor.</li></ol></div>
 </div>
-<div class="card"><h2>Mis solicitudes {% if has_pending %}<span class="muted" style="font-weight:400">· se actualiza sola cada 15 s</span>{% endif %}</h2>
+<div class="card"><h2>Mis solicitudes <span class="muted" id="live" style="font-weight:400;{% if not has_pending %}display:none{% endif %}">· esperando la respuesta del tutor…</span></h2>
 <table><thead><tr><th>Fecha</th><th>Código</th><th>Mascota</th><th>Estado</th><th></th></tr></thead><tbody>
-{% for x in rows %}<tr><td>{{ x.r.created_at|date:"d-m-Y H:i" }}</td><td class="code">{{ x.r.pet.public_code }}</td><td>{{ x.pet_name|default:"—" }}</td>
-<td><span class="tag {% if x.status == 'APPROVED' %}t-green{% elif x.status == 'PENDING' %}t-amber{% elif x.status == 'EXPIRED' %}t-grey{% else %}t-red{% endif %}">{{ x.label }}</span>
+{% for x in rows %}<tr{% if x.status == 'PENDING' %} data-pending="{{ x.r.pk }}"{% endif %}><td>{{ x.r.created_at|date:"d-m-Y H:i" }}</td><td class="code">{{ x.r.pet.public_code }}</td>
+<td>{{ x.species }}{% if x.pet_name %} · <strong>{{ x.pet_name }}</strong>{% endif %}</td>
+<td><span class="tag {% if x.status == 'APPROVED' %}t-green{% elif x.status == 'PENDING' %}t-amber{% elif x.status == 'FINISHED' %}t-blue{% elif x.status == 'EXPIRED' %}t-grey{% else %}t-red{% endif %}">{{ x.label }}</span>
 {% if x.status == 'APPROVED' %}<div class="muted">hasta {{ x.r.expires_at|date:"d-m H:i" }}</div>{% endif %}</td>
 <td>{% if x.status == 'APPROVED' %}<a class="btn small" href="{% url 'portal:vet-record' x.r.pet.public_code %}">Abrir ficha clínica</a>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="5" class="muted">Aún no solicitas accesos.</td></tr>{% endfor %}</tbody></table></div>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+// Código PetTech: mayúsculas y guiones automáticos en el formato PT-XXXX-XXXX.
+(function () {
+  const input = document.querySelector('input[name="public_code"]');
+  if (!input) return;
+  input.setAttribute('maxlength', '12');
+  input.setAttribute('autocomplete', 'off');
+  input.setAttribute('placeholder', 'PT-XXXX-XXXX');
+  input.addEventListener('input', function () {
+    const raw = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    const parts = [raw.slice(0, 2), raw.slice(2, 6), raw.slice(6, 10)].filter(Boolean);
+    input.value = parts.join('-');
+  });
+})();
+
+// Apenas el tutor autoriza, la ficha se abre sola (se consulta cada 3 segundos mientras haya pendientes).
+(function () {
+  const ids = Array.from(document.querySelectorAll('[data-pending]')).map(function (tr) { return tr.dataset.pending; });
+  if (!ids.length) return;
+  const url = "{% url 'portal:vet-request-status' %}?ids=" + ids.join(',');
+  let tries = 0;
+  const timer = setInterval(function () {
+    if (++tries > 1200) { clearInterval(timer); return; }  // deja de consultar tras una hora
+    fetch(url, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        const opened = data.requests.find(function (x) { return x.record_url; });
+        if (opened) { clearInterval(timer); window.location.href = opened.record_url; return; }
+        if (data.requests.every(function (x) { return x.status !== 'PENDING'; })) { clearInterval(timer); window.location.reload(); }
+      })
+      .catch(function () {});
+  }, 3000);
+})();
+</script>
 {% endblock %}

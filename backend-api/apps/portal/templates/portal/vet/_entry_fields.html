@@ -39,14 +39,14 @@
   <div class="field"><label for="f_tx">Tratamiento, indicaciones y exámenes solicitados</label><textarea id="f_tx" name="treatment" rows="3" maxlength="2000">{{ v.treatment }}</textarea></div>
 </fieldset>
 
-<fieldset class="fs" data-types="VACCINE DEWORMING MEDICATION"><legend>💉 Producto aplicado o indicado</legend>
+<fieldset class="fs" data-types="VACCINE DEWORMING MEDICATION"><legend>Producto aplicado o indicado</legend>
   <div class="grid g2">
     <div class="field"><label for="f_lab">Laboratorio</label><input id="f_lab" type="text" name="manufacturer" value="{{ v.manufacturer }}" maxlength="80"><div class="err">{{ errors|get_item:"manufacturer" }}</div></div>
     <div class="field"><label for="f_route">Vía de administración</label>
       <select id="f_route" name="route"><option value="">—</option>{% for c in route_choices %}<option value="{{ c.0 }}" {% if c.0 == v.route %}selected{% endif %}>{{ c.1 }}</option>{% endfor %}</select></div>
     <div class="field" data-types="VACCINE"><label for="f_lot">Lote / serie</label><input id="f_lot" type="text" name="lot_number" value="{{ v.lot_number }}" maxlength="40"><div class="help">Tal como aparece en la etiqueta del frasco.</div><div class="err">{{ errors|get_item:"lot_number" }}</div></div>
     <div class="field" data-types="VACCINE"><label for="f_exp">Vencimiento del lote</label><input id="f_exp" type="date" name="lot_expires_on" value="{{ v.lot_expires_on }}"><div class="err">{{ errors|get_item:"lot_expires_on" }}</div></div>
-    {% if with_photo %}<div class="field" data-types="VACCINE DEWORMING"><label for="f_photo">📷 Foto de la etiqueta (opcional)</label><input id="f_photo" type="file" name="label_photo" accept="image/jpeg,image/png,image/webp" capture="environment"><div class="help">Respaldo del lote y vencimiento. Se guarda sin metadatos de ubicación. Máx. 8 MB.</div><div class="err">{{ errors|get_item:"label_photo" }}</div></div>{% endif %}
+    {% if with_photo %}<div class="field" data-types="VACCINE DEWORMING"><label for="f_photo">Foto de la etiqueta (opcional)</label><input id="f_photo" type="file" name="label_photo" accept="image/jpeg,image/png,image/webp" capture="environment"><div class="help">Respaldo del lote y vencimiento. Se guarda sin metadatos de ubicación. Máx. 8 MB.</div><div class="err">{{ errors|get_item:"label_photo" }}</div></div>{% endif %}
     <div class="field" data-types="DEWORMING MEDICATION"><label for="f_dose">Dosis y frecuencia</label><input id="f_dose" type="text" name="dose" value="{{ v.dose }}" maxlength="120" placeholder="Ej.: 1 comprimido cada 12 h por 7 días"><div class="err">{{ errors|get_item:"dose" }}</div></div>
   </div>
 </fieldset>

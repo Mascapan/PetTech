@@ -59,6 +59,7 @@ import cl.pettech.app.domain.model.Pet
 import cl.pettech.app.domain.validation.Validators
 import cl.pettech.app.ui.components.ErrorBanner
 import cl.pettech.app.ui.components.InfoBanner
+import cl.pettech.app.ui.components.OfflineBanner
 import cl.pettech.app.ui.components.FullScreenLoading
 import cl.pettech.app.ui.components.InfoRow
 import cl.pettech.app.ui.components.PetAvatar
@@ -138,6 +139,7 @@ fun PetDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 ui.errorMessage?.let { ErrorBanner(it) }
+                ui.offlineSince?.let { OfflineBanner(it, onRetry = viewModel::load) }
                 ui.photoMessage?.let { if (it.startsWith("Subiendo")) InfoBanner(it) else ErrorBanner(it) }
 
                 GeneralInfoCard(

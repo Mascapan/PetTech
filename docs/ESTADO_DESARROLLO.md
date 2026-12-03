@@ -31,7 +31,7 @@ Leyenda: ✅ verificado (ejecutado) · 🟡 escrito, verificación parcial · �
 
 ## 1. Implementado
 
-### Backend (`backend-api/`) — ✅ verificado (91/91 pruebas, PostgreSQL 16 + PostGIS 3.4)
+### Backend (`backend-api/`) — ✅ verificado (166/166 pruebas, cobertura 89 %, PostgreSQL 16 + PostGIS 3.4)
 | Módulo | Contenido | Pruebas |
 |---|---|---|
 | `accounts` | Registro de tutores, inicio de sesión, tokens knox, **recuperación de contraseña con código de 6 dígitos** | 25 |
@@ -106,6 +106,8 @@ Pruebas JVM: `ValidatorsTest.kt` (12 pruebas; 4 nuevas) — sin ejecutar en este
 | Fecha | Prueba | Resultado |
 |---|---|---|
 | 08-11-2026 | 91 pruebas automatizadas backend (PostgreSQL 16 + PostGIS 3.4) | ✅ 91/91 |
+| 18-11-2026 | 153 pruebas backend, cobertura 89 %; carnet sin conexión (DEC-036): `OfflineStore` verificado en JVM, app 0.5.0 pendiente de compilar en Android Studio | ✅ backend / 🟡 app |
+| 02-12-2026 | 166 pruebas backend, cobertura 89 %; ajustes de diciembre (DEC-037): permiso de 1 hora, estado Finalizada, aviso al tutor, apertura automática de la ficha, identidad naranja y tema gris por sesión; app 0.6.0 compilada y probada en el emulador | ✅ backend / ✅ app |
 | 08-11-2026 | Validación OpenAPI | ✅ |
 | 08-11-2026 | Recorrido HTTP manual del flujo veterinario y comparación de JSON con los DTO de la app | ✅ |
 | 08-11-2026 | Compilación Kotlin 2.1 + Compose (603 clases, 0 errores) y 12/12 pruebas JUnit de `ValidatorsTest` | ✅ |

@@ -10,6 +10,8 @@ import cl.pettech.app.data.repository.PetRepository
 import cl.pettech.app.domain.model.AccessStatus
 import cl.pettech.app.domain.model.AppResult
 import cl.pettech.app.domain.model.Pet
+import cl.pettech.app.domain.model.isConnectivity
+import java.time.Instant
 import cl.pettech.app.ui.appContainer
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,8 @@ data class TutorHomeUiState(
     val loaded: Boolean = false,
     val pendingRequests: Int = 0,
     val errorMessage: String? = null,
+    /** No hay conexión: se muestra la copia guardada en esta fecha (DEC-036). */
+    val offlineSince: Instant? = null,
 )
 
 /** Vista resumen "Mis mascotas" (boceto, vista 2) + aviso de solicitudes de acceso pendientes. */
@@ -38,14 +42,27 @@ class TutorHomeViewModel(
     fun refresh() {
         _ui.update { it.copy(loading = true, errorMessage = null) }
         viewModelScope.launch {
+            // Primero la copia del teléfono, para no esperar al servidor (que puede tardar en despertar).
+            if (!_ui.value.loaded) {
+                pets.cachedList()?.let { snap -> _ui.update { it.copy(pets = snap.data, loaded = true) } }
+            }
             val pending = async { access.list(AccessStatus.PENDING) }
             when (val result = pets.list()) {
                 is AppResult.Success -> {
-                    _ui.update { it.copy(pets = result.data, loaded = true) }
+                    _ui.update { it.copy(pets = result.data, loaded = true, offlineSince = null) }
                     // Fotos en la nube: invalida cachés y sube fotos locales antiguas (una vez).
                     result.data.forEach { pet -> launch { runCatching { photos.sync(pet.id, pet.photoId) } } }
                 }
-                is AppResult.Failure -> _ui.update { it.copy(errorMessage = result.error.message) }
+                is AppResult.Failure -> {
+                    val cached = if (result.error.isConnectivity) pets.cachedList() else null
+                    _ui.update {
+                        if (cached != null) {
+                            it.copy(pets = cached.data, loaded = true, offlineSince = cached.savedAt, errorMessage = null)
+                        } else {
+                            it.copy(errorMessage = result.error.message)
+                        }
+                    }
+                }
             }
             val count = (pending.await() as? AppResult.Success)?.data?.size ?: 0
             _ui.update { it.copy(loading = false, pendingRequests = count) }

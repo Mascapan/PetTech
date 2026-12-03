@@ -122,6 +122,28 @@ def revoke(tutor, request_id) -> AccessRequest:
     return req
 
 
+@transaction.atomic
+def finish(professional, raw_code: str) -> AccessRequest:
+    """
+    El profesional da por terminada la atención: la autorización vigente de su establecimiento
+    pasa a «Finalizada» y deja de dar acceso a la ficha, aunque no haya vencido la hora.
+    """
+    membership = membership_for(professional)
+    pet = find_pet_by_code(raw_code)
+    grant = next(
+        (g for g in AccessRequest.objects.select_for_update().filter(
+            pet=pet, clinic=membership.clinic, status=AccessRequest.Status.APPROVED) if g.is_active_grant),
+        None,
+    )
+    if grant is None:
+        raise NotFound("No tienes una autorización vigente del tutor para esta mascota.")
+    grant.status = AccessRequest.Status.FINISHED
+    grant.finished_at = timezone.now()
+    grant.save(update_fields=["status", "finished_at"])
+    audit(professional, AuditEvent.Action.ACCESS_FINISHED, pet=pet, clinic=membership.clinic, resource_id=grant.pk)
+    return grant
+
+
 def require_active_grant(professional, raw_code: str, action: str) -> tuple[Pet, ProfessionalMembership]:
     """
     Verifica en CADA operación que exista una autorización vigente del tutor para el

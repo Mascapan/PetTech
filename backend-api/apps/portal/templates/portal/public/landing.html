@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PetTech · La ficha de tu mascota, siempre contigo</title>
 <meta name="description" content="PetTech: carnet digital y ficha clínica de tu mascota, compartida con las veterinarias que tú autorizas. Encuentra veterinarias en Chillán y la Región de Ñuble.">
-<link rel="icon" href="{% static 'portal/logo.svg' %}">
-<link rel="stylesheet" href="{% static 'portal/landing.css' %}">
+<link rel="icon" href="{% static 'portal/logo.svg' %}?v=0.6.0">
+<link rel="stylesheet" href="{% static 'portal/landing.css' %}?v=0.6.0">
 </head>
 <body>
 <header class="nav">
-  <a class="brand" href="{% url 'landing' %}"><img src="{% static 'portal/logo.svg' %}" alt="">PetTech</a>
+  <a class="brand" href="{% url 'landing' %}"><img src="{% static 'portal/logo.svg' %}?v=0.6.0" alt="">PetTech</a>
   <nav>
     <a href="#tutores">Tutores</a>
     <a href="#veterinarias">Veterinarias</a>
@@ -96,7 +96,7 @@
       <div class="row"><span>T° · FC · FR</span><b>38,6 °C · 96 lpm · 24 rpm</b></div>
       <div class="row"><span>Diagnóstico</span><b>Paciente sano</b></div>
       <div class="row"><span>Vacuna</span><b>Antirrábica · lote ejemplo</b></div>
-      <div class="badge">✔ Acceso autorizado por el tutor · 24 h</div>
+      <div class="badge">✔ Acceso autorizado por el tutor · 1 hora</div>
       <small class="note">Datos de ejemplo.</small>
     </div>
   </div>
@@ -124,7 +124,7 @@
 </section>
 
 <footer>
-  <div class="brand small"><img src="{% static 'portal/logo.svg' %}" alt="">PetTech</div>
+  <div class="brand small"><img src="{% static 'portal/logo.svg' %}?v=0.6.0" alt="">PetTech</div>
   <p>Prototipo académico — Proyecto de Título, Ingeniería en Informática, INACAP Chillán (2026).
     PetTech no reemplaza la atención veterinaria. Contacto: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
 </footer>

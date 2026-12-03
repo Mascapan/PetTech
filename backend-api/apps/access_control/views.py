@@ -71,7 +71,7 @@ class _TutorDecisionView(APIView):
 
 
 class ApproveView(_TutorDecisionView):
-    """El tutor autoriza por 24 h (configurable) al establecimiento solicitante (HU-17, RN-12)."""
+    """El tutor autoriza por 1 hora (configurable) al establecimiento solicitante (HU-17, RN-12)."""
 
     def run(self, request, pk):
         return services.decide(request.user, pk, approve=True)

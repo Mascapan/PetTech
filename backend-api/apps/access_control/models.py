@@ -4,7 +4,8 @@ Autorizaciones de acceso a la ficha clínica y bitácora de auditoría.
 Flujo (HU-16 a HU-18, RN-01 a RN-03, RN-12):
   1. El profesional verificado ingresa el CÓDIGO PetTech y solicita acceso en nombre de su establecimiento.
   2. El tutor ve la solicitud (quién y desde dónde) y la aprueba o rechaza.
-  3. La aprobación crea una autorización TEMPORAL (24 h por defecto) para ese establecimiento.
+  3. La aprobación crea una autorización TEMPORAL (1 hora por defecto) para ese establecimiento;
+     el profesional puede finalizarla antes al terminar la atención (estado «Finalizada»).
   4. El tutor puede revocarla en cualquier momento; la revocación tiene efecto inmediato.
 El código identifica a la mascota, pero por sí solo NO concede acceso.
 """
@@ -22,6 +23,7 @@ class AccessRequest(models.Model):
         REJECTED = "REJECTED", "Rechazada"
         REVOKED = "REVOKED", "Revocada"
         EXPIRED = "EXPIRED", "Expirada"
+        FINISHED = "FINISHED", "Finalizada"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     pet = models.ForeignKey("pets.Pet", related_name="access_requests", on_delete=models.CASCADE)
@@ -38,6 +40,9 @@ class AccessRequest(models.Model):
         help_text="Pendiente: plazo para responder. Autorizada: fin de la autorización.",
     )
     revoked_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(
+        null=True, blank=True, help_text="Momento en que el profesional dio por terminada la atención.",
+    )
 
     class Meta:
         verbose_name = "solicitud / autorización de acceso"
@@ -69,6 +74,7 @@ class AuditEvent(models.Model):
         ACCESS_APPROVED = "ACCESS_APPROVED", "Autorizó acceso"
         ACCESS_REJECTED = "ACCESS_REJECTED", "Rechazó acceso"
         ACCESS_REVOKED = "ACCESS_REVOKED", "Revocó acceso"
+        ACCESS_FINISHED = "ACCESS_FINISHED", "Finalizó la atención"
         RECORD_READ = "RECORD_READ", "Consultó la ficha clínica"
         RECORD_CREATED = "RECORD_CREATED", "Registró un antecedente"
         RECORD_CORRECTED = "RECORD_CORRECTED", "Corrigió un antecedente"

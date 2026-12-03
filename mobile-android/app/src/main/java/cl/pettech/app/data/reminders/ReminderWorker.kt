@@ -14,12 +14,10 @@ import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.work.Constraints
 import cl.pettech.app.MainActivity
 import cl.pettech.app.PetTechApp
 import cl.pettech.app.R
@@ -35,7 +33,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Revisa una vez al día las próximas fechas de las fichas del tutor y avisa desde 7 días antes (HU-06).
- * No usa servicios de notificaciones push (sin Firebase, CLAUDE.md): el teléfono consulta la API.
+ * No usa servicios de notificaciones push (sin Firebase, CLAUDE.md): el teléfono consulta la API y,
+ * si no hay conexión, la copia local de las fichas (DEC-036). No exige red para ejecutarse.
  */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -51,14 +50,17 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (session !is SessionState.LoggedIn || session.user.role != Role.TUTOR) return Result.success()
         if (!canNotify(applicationContext)) return Result.success()
 
+        // Con internet usa la ficha al día; sin internet, la copia del teléfono (DEC-036), así el aviso llega igual.
         val pets = when (val r = container.petRepository.list()) {
             is AppResult.Success -> r.data
-            is AppResult.Failure -> return Result.retry()
+            is AppResult.Failure -> container.petRepository.cachedList()?.data ?: return Result.retry()
         }
         val today = LocalDate.now()
         val prefs = applicationContext.getSharedPreferences("pettech_reminders", Context.MODE_PRIVATE)
         for (pet in pets) {
-            val record = (container.clinicalRecordRepository.load(RecordTarget.Owner(pet.id)) as? AppResult.Success)?.data
+            val repo = container.clinicalRecordRepository
+            val record = (repo.load(RecordTarget.Owner(pet.id)) as? AppResult.Success)?.data
+                ?: repo.cachedRecord(pet.id)?.data
                 ?: continue
             for (item in record.summary.upcoming) {
                 val due = item.dueOn ?: continue
@@ -78,7 +80,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         private const val PERIODIC = "pettech-reminders-daily"
         private const val ONCE = "pettech-reminders-once"
 
-        private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         fun createChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -92,16 +93,14 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<ReminderWorker>(24, TimeUnit.HOURS)
                 .setInitialDelay(ReminderPolicy.delayToNextPreferred(LocalDateTime.now()), TimeUnit.MILLISECONDS)
-                .setConstraints(network)
                 .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
         /** Revisión puntual (p. ej. al abrir la app o fuera de horario). */
         fun scheduleOnce(context: Context, delayMillis: Long = 0) {
             val request = OneTimeWorkRequestBuilder<ReminderWorker>()
                 .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
-                .setConstraints(network)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, request)
         }

@@ -8,6 +8,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import cl.pettech.app.ui.components.AccessRequestWatcher
+import cl.pettech.app.data.access.AccessAlerts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,6 +139,18 @@ private fun PetTechNavHost(sessionState: SessionState) {
                 if (currentRoute != null && currentRoute !in Routes.AUTH) navController.resetTo(Routes.LOGIN)
             }
             SessionState.Loading -> Unit
+        }
+    }
+
+    // Solicitudes de acceso: aviso en vivo para el tutor y apertura desde la notificación.
+    if (sessionState is SessionState.LoggedIn && sessionState.user.role == Role.TUTOR) {
+        AccessRequestWatcher(onOpenAccess = { navController.navigate(Routes.access()) })
+        val openAccess by AccessAlerts.openAccessRequested.collectAsStateWithLifecycle()
+        LaunchedEffect(openAccess) {
+            if (openAccess) {
+                AccessAlerts.openAccessRequested.value = false
+                navController.navigate(Routes.access())
+            }
         }
     }
 

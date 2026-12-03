@@ -99,8 +99,8 @@ object TagColors {
     val Amber = Color(0xFF7A5300)
     val BlueBg = Color(0xFFDDEBFA)
     val Blue = Color(0xFF1D4E89)
-    val TealBg = Color(0xFFD5EFEB)
-    val Teal = Color(0xFF00695C)
+    val BrandBg = Color(0xFFFFE6C4)
+    val Brand = Color(0xFF8F4A0A)
 }
 
 /** Tarjeta con título de sección. */

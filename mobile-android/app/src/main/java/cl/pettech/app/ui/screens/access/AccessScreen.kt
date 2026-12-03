@@ -146,7 +146,7 @@ fun AccessScreen(
             ui.errorMessage?.let { item { ErrorBanner(it) } }
             item {
                 InfoBanner(
-                    "Una veterinaria solo ve la ficha clínica si tú la autorizas. La autorización dura 24 horas " +
+                    "Una veterinaria solo ve la ficha clínica si tú la autorizas. La autorización dura 1 hora " +
                         "y puedes revocarla cuando quieras.",
                 )
             }
@@ -164,7 +164,7 @@ fun AccessScreen(
                             onClick = { viewModel.approve(req.id) },
                             enabled = ui.busyId == null,
                             modifier = Modifier.weight(1f),
-                        ) { Text("Autorizar 24 h") }
+                        ) { Text("Autorizar 1 hora") }
                     }
                 }
             }
@@ -216,6 +216,7 @@ private fun RequestCard(req: AccessRequest, actions: @Composable () -> Unit) {
                     AccessStatus.PENDING -> TagColors.AmberBg to TagColors.Amber
                     AccessStatus.APPROVED -> TagColors.GreenBg to TagColors.Green
                     AccessStatus.REJECTED, AccessStatus.REVOKED -> TagColors.RedBg to TagColors.Red
+                    AccessStatus.FINISHED -> TagColors.BlueBg to TagColors.Blue
                     else -> TagColors.GreyBg to TagColors.Grey
                 }
                 StatusTag(req.statusLabel, bg, fg)

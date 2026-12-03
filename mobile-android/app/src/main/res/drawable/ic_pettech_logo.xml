@@ -7,7 +7,7 @@
     android:viewportHeight="96">
     <!-- Escudo -->
     <path
-        android:fillColor="#00796B"
+        android:fillColor="#E8771A"
         android:pathData="M48,6 L84,20 L84,46 C84,68 68,84 48,92 C28,84 12,68 12,46 L12,20 Z" />
     <!-- Almohadilla principal -->
     <path

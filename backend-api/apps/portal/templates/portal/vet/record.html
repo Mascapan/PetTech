@@ -2,8 +2,10 @@
 {% block content %}
 <div class="top"><div class="inline">{% if pet.photo_id %}<img class="pet-avatar" src="{% url 'portal:vet-attachment' pet.public_code pet.photo_id %}" alt="Foto de {{ pet.name }}">{% endif %}<div><h1>{{ pet.name }} <span class="code" style="font-size:18px">{{ pet.public_code }}</span></h1>
 <p class="sub">{{ pet.species_label }}{% if pet.breed %} · {{ pet.breed }}{% endif %} · {{ pet.sex_label }}{% if pet.birth_date %} · nacimiento {{ pet.birth_date }}{% if pet.birth_date_is_estimated %} (aprox.){% endif %}{% endif %}</p></div></div>
-<a class="btn ghost" href="{% url 'portal:vet-home' %}">← Mis solicitudes</a></div>
-<div class="msg info">Acceso autorizado por el tutor para <strong>{{ membership.clinic.name }}</strong>{% if grant %} hasta {{ grant.expires_at|date:"d-m-Y H:i" }}{% endif %}. Esta consulta quedó registrada en la bitácora que ve el tutor.</div>
+<div class="inline wrap"><a class="btn ghost" href="{% url 'portal:vet-home' %}">← Mis solicitudes</a>
+<form method="post" action="{% url 'portal:vet-finish' pet.public_code %}" onsubmit="return confirm('¿Finalizar la atención de {{ pet.name|escapejs }}? Se cerrará el acceso a la ficha.');">{% csrf_token %}
+<button class="btn danger">Finalizar atención</button></form></div></div>
+<div class="msg info">Acceso autorizado por el tutor para <strong>{{ membership.clinic.name }}</strong>{% if grant %} hasta las {{ grant.expires_at|date:"H:i" }} del {{ grant.expires_at|date:"d-m-Y" }}{% endif %}. Al terminar, presiona <strong>Finalizar atención</strong> para cerrar el acceso. Esta consulta quedó registrada en la bitácora que ve el tutor.</div>
 <div class="grid">
 <div class="card"><h2>Resumen clínico</h2><dl class="kv">
 <dt>Peso</dt><dd>{% if summary.latest_weight_kg %}{{ summary.latest_weight_kg }} kg ({{ summary.latest_weight_on }}){% else %}Sin registro{% endif %}</dd>

@@ -13,6 +13,8 @@ import cl.pettech.app.data.repository.PetRepository
 import cl.pettech.app.domain.model.AccessStatus
 import cl.pettech.app.domain.model.AppResult
 import cl.pettech.app.domain.model.Pet
+import cl.pettech.app.domain.model.isConnectivity
+import java.time.Instant
 import cl.pettech.app.ui.appContainer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,8 @@ data class PetDetailUiState(
     val photoMessage: String? = null,
     val deleting: Boolean = false,
     val deleted: Boolean = false,
+    /** No hay conexión: datos de la copia guardada en esta fecha (DEC-036). */
+    val offlineSince: Instant? = null,
 )
 
 class PetDetailViewModel(
@@ -45,12 +49,24 @@ class PetDetailViewModel(
     fun load() {
         _ui.update { it.copy(loading = true, errorMessage = null) }
         viewModelScope.launch {
+            if (_ui.value.pet == null) {
+                repository.cachedPet(petId)?.let { snap -> _ui.update { it.copy(pet = snap.data) } }
+            }
             when (val result = repository.get(petId)) {
                 is AppResult.Success -> {
-                    _ui.update { it.copy(loading = false, pet = result.data) }
+                    _ui.update { it.copy(loading = false, pet = result.data, offlineSince = null) }
                     runCatching { photos.sync(petId, result.data.photoId) }
                 }
-                is AppResult.Failure -> _ui.update { it.copy(loading = false, errorMessage = result.error.message) }
+                is AppResult.Failure -> {
+                    val cached = if (result.error.isConnectivity) repository.cachedPet(petId) else null
+                    _ui.update {
+                        if (cached != null) {
+                            it.copy(loading = false, pet = cached.data, offlineSince = cached.savedAt, errorMessage = null)
+                        } else {
+                            it.copy(loading = false, errorMessage = result.error.message)
+                        }
+                    }
+                }
             }
             val grants = (access.list(AccessStatus.APPROVED, petId) as? AppResult.Success)?.data?.size ?: 0
             _ui.update { it.copy(activeGrants = grants) }

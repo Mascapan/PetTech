@@ -1,4 +1,4 @@
-/* PetTech — portal web. Misma identidad visual que la app Android (verde azulado + coral). */
+/* PetTech — portal web. Misma identidad visual que la app Android: naranja (predeterminado) o gris por sesión. */
 :root{
   --teal-900:#004d44;--teal-800:#00695c;--teal-700:#00796b;--teal-100:#b2dfdb;--teal-50:#e0f2f1;
   --coral:#e76f51;--coral-100:#ffdbd1;--ink:#1b2b2a;--ink-2:#4a5e5c;--mist:#f6faf9;--line:#dde7e5;
@@ -99,3 +99,42 @@ body{background:linear-gradient(180deg,#f3f9f8 0,#f6faf9 240px)}
 @media (max-width:900px){.g4{grid-template-columns:1fr 1fr}}
 .pre{background:var(--mist);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;overflow:auto}
 .pet-avatar{width:64px;height:64px;border-radius:16px;object-fit:cover;border:2px solid var(--teal-100);margin-right:12px}
+/* --- Temas diciembre: colores cálidos, patrón de huellitas en la barra lateral, a elección del usuario --- */
+/* Naranja: identidad PetTech y tema predeterminado de todo el sistema. */
+:root,html[data-theme="naranja"]{
+  --teal-900:#6b3a0c;--teal-800:#8f4a0a;--teal-700:#c05a00;--teal-100:#fde0bd;--teal-50:#fff2e2;
+  --coral:#f3a43b;--coral-100:#ffe6c4;--ink:#2b2622;--ink-2:#6b625b;--mist:#fffaf4;--line:#efe3d5;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(107,58,12,.07);--pattern:url("pattern-naranja.svg");
+}
+html[data-theme="gris"]{
+  --teal-900:#2d3338;--teal-800:#3b434a;--teal-700:#56606a;--teal-100:#dde1e5;--teal-50:#eff1f3;
+  --coral:#8a939c;--coral-100:#e7eaed;--ink:#22272b;--ink-2:#5f6870;--mist:#f6f7f8;--line:#e2e6ea;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(45,51,56,.07);--pattern:url("pattern-gris.svg");
+}
+html[data-theme] body{background:var(--mist)}
+html[data-theme] .side{background:var(--pattern) repeat, var(--mist);background-size:240px;color:var(--ink);
+  border-right:1px solid var(--line)}
+html[data-theme] .brand{background:rgba(255,255,255,.92);border-radius:14px;padding:10px 12px;margin-bottom:8px;color:var(--teal-900);
+  box-shadow:var(--shadow)}
+html[data-theme] .role{opacity:1;color:var(--teal-900);font-weight:600;background:rgba(255,255,255,.92);border-radius:999px;
+  padding:4px 12px;border:0;display:inline-block;align-self:flex-start;margin:0 0 12px}
+html[data-theme] .nav a,html[data-theme] .side .side-link{color:var(--ink);background:rgba(255,255,255,.92);
+  box-shadow:0 1px 2px rgba(0,0,0,.05);margin:0 0 8px;font-weight:600}
+html[data-theme] .nav a:hover,html[data-theme] .side .side-link:hover{background:#fff}
+html[data-theme] .nav a.on,html[data-theme] .side .side-link.on{background:var(--teal-700);color:#fff}
+html[data-theme] .side .bottom .who{background:rgba(255,255,255,.92);border-radius:12px;opacity:1;margin:0 0 8px;color:var(--ink)}
+html[data-theme] .side .bottom .who .muted{color:var(--ink-2)!important}
+html[data-theme] .side .btn.ghost{margin:0!important}
+html[data-theme] .login-wrap{background:var(--pattern) repeat, var(--mist);background-size:240px}
+html[data-theme] .kpi:hover{box-shadow:0 10px 24px rgba(0,0,0,.08)}
+/* Ícono simple: un punto (blanco sobre la opción activa) */
+.dot{width:9px;height:9px;border-radius:50%;background:var(--teal-700);flex:0 0 9px;display:inline-block}
+.nav a.on .dot,.side .side-link.on .dot{background:#fff}
+.side .side-link{display:flex;gap:10px;align-items:center}
+/* Selector de tema */
+.themes{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:12px;padding:8px 12px;margin:0 0 8px;
+  font-size:12px;color:var(--ink-2)}
+.themes button{border:0;border-radius:999px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:#fff;
+  opacity:.75}
+.themes button.on{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.themes .t-naranja{background:#c05a00}.themes .t-gris{background:#56606a}

@@ -14,3 +14,7 @@ data class AppError(
 ) {
     enum class Kind { NETWORK, VALIDATION, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, RATE_LIMITED, SERVER, UNKNOWN }
 }
+
+/** Falla de conectividad (sin internet, tiempo agotado o servidor caído): se puede mostrar la copia sin conexión. */
+val AppError.isConnectivity: Boolean
+    get() = kind == AppError.Kind.NETWORK || kind == AppError.Kind.SERVER

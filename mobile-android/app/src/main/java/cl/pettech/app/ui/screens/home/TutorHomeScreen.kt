@@ -2,6 +2,7 @@
 
 package cl.pettech.app.ui.screens.home
 
+import cl.pettech.app.PetTechApp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.pettech.app.domain.model.Pet
 import cl.pettech.app.ui.components.ErrorBanner
+import cl.pettech.app.ui.components.OfflineBanner
 import cl.pettech.app.ui.components.FullScreenLoading
 import cl.pettech.app.ui.components.PetAvatar
 import cl.pettech.app.ui.components.PetTechTopBar
@@ -84,6 +86,8 @@ fun TutorHomeScreen(
     val user by accountViewModel.user.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     var showAccount by rememberSaveable { mutableStateOf(false) }
+    val themeStore = (LocalContext.current.applicationContext as PetTechApp).container.themeStore
+    val appTheme by themeStore.theme.collectAsStateWithLifecycle()
 
     if (showAccount) {
         AccountDialog(
@@ -97,6 +101,8 @@ fun TutorHomeScreen(
                 showAccount = false
                 accountViewModel.requestDeletion()
             },
+            theme = appTheme,
+            onThemeChange = themeStore::set,
         )
     }
 
@@ -175,6 +181,9 @@ fun TutorHomeScreen(
                     }
                     ui.errorMessage?.let { message ->
                         item(span = { GridItemSpan(maxLineSpan) }) { ErrorBanner(message) }
+                    }
+                    ui.offlineSince?.let { savedAt ->
+                        item(span = { GridItemSpan(maxLineSpan) }) { OfflineBanner(savedAt, onRetry = viewModel::refresh) }
                     }
                     if (ui.pendingRequests > 0) {
                         item(span = { GridItemSpan(maxLineSpan) }) {

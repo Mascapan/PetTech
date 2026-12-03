@@ -7,13 +7,16 @@ Portal web de PetTech (DEC-025).
 El tutor NO usa el portal: gestiona sus mascotas y decide los accesos desde la app Android.
 """
 import logging
+import uuid
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.core.cache import cache
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
 from django.views import View
 from rest_framework.exceptions import APIException
@@ -130,6 +133,21 @@ class PasswordChangeView(PortalUserRequiredMixin, View):
             messages.success(request, "Contraseña actualizada. Las demás sesiones abiertas se cerraron.")
             return redirect("portal:home")
         return render(request, self.template, {"form": form, "section": "password"})
+
+
+class ThemeView(PortalUserRequiredMixin, View):
+    """Guarda el tema elegido en la cuenta de este usuario: se mantiene al volver a ingresar y no afecta a otros."""
+
+    def post(self, request):
+        from .context_processors import THEMES
+        value = request.POST.get("theme", "")
+        if value in THEMES and request.user.ui_theme != value:
+            request.user.ui_theme = value
+            request.user.save(update_fields=["ui_theme"])
+        nxt = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            nxt = reverse("portal:home")
+        return redirect(nxt)
 
 
 class LandingView(View):
@@ -401,7 +419,8 @@ class VetHomeView(ProfessionalRequiredMixin, View):
             return {"blocked": _api_error_message(exc), "form": form, "section": "vet"}
         reqs = AccessRequest.objects.filter(professional=request.user).select_related("pet", "clinic")[:50]
         rows = [{"r": r, "status": r.effective_status, "label": AccessRequest.Status(r.effective_status).label,
-                 "pet_name": r.pet.name if r.is_active_grant else None} for r in reqs]
+                 "pet_name": r.pet.name if r.is_active_grant else None,
+                 "species": r.pet.get_species_display()} for r in reqs]
         return {"membership": membership, "rows": rows, "form": form, "section": "vet",
                 "has_pending": any(x["status"] == "PENDING" for x in rows)}
 
@@ -458,6 +477,43 @@ def _entry_values(entry: ClinicalEntry) -> dict:
         value = getattr(entry, name)
         values[name] = "" if value is None else (value.isoformat() if hasattr(value, "isoformat") else str(value))
     return values
+
+
+class VetRequestStatusView(ProfessionalRequiredMixin, View):
+    """
+    Estado de las solicitudes pendientes del profesional (consulta cada pocos segundos desde el portal).
+    Si el tutor autorizó una de ellas, entrega la dirección de la ficha para abrirla sin recargar.
+    Solo expone sus propias solicitudes y no entrega datos clínicos.
+    """
+
+    def get(self, request):
+        ids = []
+        for raw in request.GET.get("ids", "").split(",")[:20]:
+            try:
+                ids.append(uuid.UUID(raw.strip()))
+            except ValueError:
+                continue
+        out = []
+        for r in AccessRequest.objects.filter(professional=request.user, pk__in=ids).select_related("pet"):
+            item = {"id": str(r.pk), "status": r.effective_status}
+            if r.is_active_grant:
+                item["record_url"] = reverse("portal:vet-record", kwargs={"code": r.pet.public_code})
+            out.append(item)
+        return JsonResponse({"requests": out})
+
+
+class VetFinishView(ProfessionalRequiredMixin, View):
+    """El profesional termina la atención: la autorización queda «Finalizada» y la ficha se cierra."""
+
+    def post(self, request, code):
+        try:
+            grant = access.finish(request.user, code)
+        except APIException as exc:
+            messages.error(request, _api_error_message(exc))
+        else:
+            messages.success(request, f"Atención de {grant.pet.name} finalizada. El acceso a la ficha quedó cerrado "
+                                      "y el tutor lo ve en su bitácora.")
+        return redirect("portal:vet-home")
 
 
 class VetRecordView(ProfessionalRequiredMixin, View):

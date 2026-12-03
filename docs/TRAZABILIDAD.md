@@ -51,7 +51,8 @@ profesor (causa propuesta **C6**). Los elementos marcados *(propuesto)* deben fo
 | HU-08 filtros combinables; "abierto según horario declarado"; vacío comunicado | `is_open_at` (incluye franjas nocturnas y 24 h), filtros `emergency/open_now/service` | `OpeningHoursTests` (4), `test_filtros_combinables`, `test_resultado_vacio_es_valido` | ✅ / 🟡 |
 | Boceto vista 5: priorizar abiertas a la hora de consulta | orden `(no abierta, distancia)` en `search` | `test_abiertos_segun_horario_aparecen_primero` | ✅ |
 | HU-09 ficha con origen y fecha de verificación; antigüedad destacada; sin cupos | `ClinicSerializer` (`info_origin`, `verified_at`, `is_stale`); app `ClinicDetailScreen.kt` | `test_ficha_incluye_origen_y_fecha_de_verificacion`, `test_informacion_antigua_se_marca` | ✅ / 🟡 |
-| HU-10 mapa y ruta externa | app `ClinicsMap` (Maps Compose) + `openDirections` (intent) | manual (requiere clave `MAPS_API_KEY`) | 🟡 |
+| HU-10 mapa y ruta externa | app `ClinicsMap` (osmdroid, DEC-030) + `openDirections` (intent) | manual | ✅ |
+| HU-04 carnet sin conexión (copia cifrada, solo lectura, DEC-036) | `OfflineStore`, `PetRepository.cachedList`, `ClinicalRecordRepository.cachedRecord`, `OfflineBanner` | `OfflineStoreTest` (8 pruebas JVM) | 🟡 falta prueba en teléfono |
 | HU-11 / HU-12 catálogo con bitácora, estados de verificación, umbral configurable | `ClinicAdmin` (LogEntry de Django Admin), `Clinic.info_origin`, `CLINIC_STALE_DAYS` | revisión manual en Admin | 🟡 |
 | HU-15 profesionales verificados por establecimiento | `ProfessionalMembership`, `access.membership_for` | `test_profesional_sin_vinculo_verificado_no_puede_solicitar` | ✅ |
 | HU-16 solicitud por código PetTech (tolerante al dictado) | `access_control/services.request_access`; app `ProfessionalHomeScreen.kt` | `test_profesional_solicita_con_codigo_tolerante_al_dictado`, `test_codigo_inexistente_y_formato_invalido` | ✅ / 🟡 |
@@ -64,7 +65,7 @@ profesor (causa propuesta **C6**). Los elementos marcados *(propuesto)* deben fo
 | RN-11 admin sin acceso clínico | `IsTutor`/`IsProfessional`; admins de solo lectura | `test_tutor_ajeno_y_administrador_sin_acceso` | ✅ |
 | C-03 eliminar mascota sin borrar registros de veterinarias | `PetViewSet.perform_destroy` → 409 | `test_mascota_con_registros_profesionales_no_se_elimina`, `test_mascota_solo_con_declarados_se_elimina` | ✅ (DEC-009 sigue pendiente para la cuenta) |
 
-Total backend: **91 pruebas automatizadas, 91 OK** (PostgreSQL 16 + PostGIS 3.4, 8-11-2026).
+Total backend: **166 pruebas automatizadas, 166 OK**, cobertura 89 % (PostgreSQL 16 + PostGIS 3.4, 02-12-2026).
 
 ## 3. Requisitos pendientes
 

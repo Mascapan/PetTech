@@ -1,34 +1,37 @@
 {% load static %}<!doctype html>
-<html lang="es-CL">
+<html lang="es-CL" data-theme="{{ pt_theme }}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Portal{% endblock %} · PetTech</title>
-<link rel="icon" href="{% static 'portal/logo.svg' %}">
-<link rel="stylesheet" href="{% static 'portal/portal.css' %}">
+<link rel="icon" href="{% static 'portal/logo.svg' %}?v=0.6.0">
+<link rel="stylesheet" href="{% static 'portal/portal.css' %}?v=0.6.0">
 {% block head %}{% endblock %}
 </head>
 <body>
 <div class="layout">
   <aside class="side">
-    <a class="brand" href="{% url 'portal:home' %}"><img src="{% static 'portal/logo.svg' %}" alt="">PetTech</a>
+    <a class="brand" href="{% url 'portal:home' %}"><img src="{% static 'portal/logo.svg' %}?v=0.6.0" alt="">PetTech</a>
     <div class="role">{{ user.get_role_display }}</div>
     <nav class="nav">
       {% if user.role == "ADMIN" %}
-        <a href="{% url 'portal:admin-dashboard' %}" class="{% if section == 'dash' %}on{% endif %}">📊 Cuadros de análisis</a>
-        <a href="{% url 'portal:admin-clinics' %}" class="{% if section == 'clinics' %}on{% endif %}">🏥 Veterinarias</a>
-        <a href="{% url 'admin:index' %}">⚙️ Administración avanzada</a>
+        <a href="{% url 'portal:admin-dashboard' %}" class="{% if section == 'dash' %}on{% endif %}"><span class="dot"></span>Cuadros de análisis</a>
+        <a href="{% url 'portal:admin-clinics' %}" class="{% if section == 'clinics' %}on{% endif %}"><span class="dot"></span>Veterinarias</a>
       {% elif user.role == "CLINIC" %}
-        <a href="{% url 'portal:clinic-dashboard' %}" class="{% if section == 'dash' %}on{% endif %}">🏥 Mi veterinaria</a>
-        <a href="{% url 'portal:clinic-pro-new' %}" class="{% if section == 'team' %}on{% endif %}">👩‍⚕️ Autorizar profesional</a>
-        <a href="{% url 'portal:clinic-metrics' %}" class="{% if section == 'metrics' %}on{% endif %}">📈 Métricas de atención</a>
-        <a href="{% url 'portal:clinic-profile' %}" class="{% if section == 'profile' %}on{% endif %}">🏷️ Datos, horario y servicios</a>
+        <a href="{% url 'portal:clinic-dashboard' %}" class="{% if section == 'dash' %}on{% endif %}"><span class="dot"></span>Mi veterinaria</a>
+        <a href="{% url 'portal:clinic-pro-new' %}" class="{% if section == 'team' %}on{% endif %}"><span class="dot"></span>Autorizar profesional</a>
+        <a href="{% url 'portal:clinic-metrics' %}" class="{% if section == 'metrics' %}on{% endif %}"><span class="dot"></span>Métricas de atención</a>
+        <a href="{% url 'portal:clinic-profile' %}" class="{% if section == 'profile' %}on{% endif %}"><span class="dot"></span>Datos, horario y servicios</a>
       {% elif user.role == "PROFESSIONAL" %}
-        <a href="{% url 'portal:vet-home' %}" class="{% if section == 'vet' %}on{% endif %}">🔎 Código PetTech</a>
+        <a href="{% url 'portal:vet-home' %}" class="{% if section == 'vet' %}on{% endif %}"><span class="dot"></span>Código PetTech</a>
       {% endif %}
     </nav>
     <div class="bottom">
-      <a class="side-link {% if section == 'password' %}on{% endif %}" href="{% url 'portal:password-change' %}">🔑 Cambiar contraseña</a>
-      <div class="who">{{ user.full_name }}<br><span class="muted" style="color:#cde">{{ user.email }}</span></div>
+      <form class="themes" method="post" action="{% url 'portal:theme' %}" aria-label="Tema del portal">{% csrf_token %}Tema
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button name="theme" value="naranja" class="t-naranja{% if pt_theme == 'naranja' %} on{% endif %}">Naranja</button>
+        <button name="theme" value="gris" class="t-gris{% if pt_theme == 'gris' %} on{% endif %}">Gris</button></form>
+      <a class="side-link {% if section == 'password' %}on{% endif %}" href="{% url 'portal:password-change' %}"><span class="dot"></span>Cambiar contraseña</a>
+      <div class="who">{{ user.full_name }}<br><span class="muted">{{ user.email }}</span></div>
       <form method="post" action="{% url 'portal:logout' %}">{% csrf_token %}
         <button class="btn ghost small" style="margin:6px 12px">Cerrar sesión</button></form>
     </div>
