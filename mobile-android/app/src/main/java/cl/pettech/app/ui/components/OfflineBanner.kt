@@ -45,7 +45,7 @@ object OfflineText {
 
     fun banner(savedAt: Instant, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String =
         "Sin conexión. Estás viendo la copia guardada ${savedAt(savedAt, now, zone)}. " +
-            "Puede no incluir cambios recientes; para agregar registros o responder solicitudes necesitas internet."
+            "Puede no incluir cambios recientes. Lo que agregues quedará guardado y se sincronizará al volver internet."
 }
 
 /** Aviso de que la información viene de la copia del teléfono, con opción de reintentar. */

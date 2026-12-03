@@ -36,6 +36,7 @@ fun AccountDialog(
     onRequestDeletion: () -> Unit,
     theme: AppTheme = AppTheme.NARANJA,
     onThemeChange: (AppTheme) -> Unit = {},
+    pendingSync: Int = 0,
 ) {
     val context = LocalContext.current
     var confirmDeletion by rememberSaveable { mutableStateOf(false) }
@@ -69,6 +70,14 @@ fun AccountDialog(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(user?.fullName.orEmpty(), style = MaterialTheme.typography.titleMedium)
                 Text(user?.email.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                if (pendingSync > 0) {
+                    Text(
+                        "Tienes $pendingSync registro(s) hechos sin internet que aún no se sincronizan. " +
+                            "Si cierras sesión ahora se perderán: conéctate a internet y espera el aviso de sincronización.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 HorizontalDivider(Modifier.fillMaxWidth())
                 Text("Tema de la app", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

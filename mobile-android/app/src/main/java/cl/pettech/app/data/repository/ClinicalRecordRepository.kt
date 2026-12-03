@@ -1,5 +1,7 @@
 package cl.pettech.app.data.repository
 
+import cl.pettech.app.data.sync.PendingEntry
+import cl.pettech.app.data.sync.PendingEntryStore
 import cl.pettech.app.data.local.OfflineStore
 import cl.pettech.app.data.local.Snapshot
 import cl.pettech.app.data.remote.ApiErrorParser
@@ -28,6 +30,7 @@ class ClinicalRecordRepository(
     private val api: ApiService,
     private val errors: ApiErrorParser,
     private val offline: OfflineStore,
+    private val pending: PendingEntryStore,
 ) {
     /**
      * Carga la ficha. La del tutor (completa, sin filtro) se guarda para verla sin conexión (DEC-036);
@@ -46,11 +49,29 @@ class ClinicalRecordRepository(
     suspend fun cachedRecord(petId: String): Snapshot<ClinicalRecord>? =
         offline.read(OfflineStore.record(petId), ClinicalRecordDto.serializer())?.let { Snapshot(it.data.toDomain(), it.savedAt) }
 
-    suspend fun create(target: RecordTarget, form: EntryForm): AppResult<ClinicalEntry> = safeApiCall(errors) {
-        when (target) {
-            is RecordTarget.Owner -> api.ownerCreateEntry(target.petId, form.toRequest())
-            is RecordTarget.Professional -> api.professionalCreateEntry(target.publicCode, form.toRequest())
-        }.toDomain()
+    /**
+     * Registra un antecedente. El del tutor lleva una referencia del teléfono (`clientRef`) para que,
+     * si la respuesta se pierde y se reenvía desde la cola sin conexión, el servidor no lo duplique.
+     */
+    suspend fun create(target: RecordTarget, form: EntryForm, clientRef: String? = null): AppResult<ClinicalEntry> =
+        safeApiCall(errors) {
+            when (target) {
+                is RecordTarget.Owner -> api.ownerCreateEntry(target.petId, form.toRequest().copy(clientRef = clientRef))
+                is RecordTarget.Professional -> api.professionalCreateEntry(target.publicCode, form.toRequest())
+            }.toDomain()
+        }
+
+    /** Guarda en el teléfono un antecedente del tutor hecho sin conexión; se enviará al volver internet. */
+    suspend fun enqueueOffline(petId: String, form: EntryForm, clientRef: String) {
+        pending.add(PendingEntry(clientRef, petId, form.toRequest().copy(clientRef = clientRef), System.currentTimeMillis()))
+    }
+
+    /** Antecedentes de esta mascota que esperan ser sincronizados. */
+    suspend fun pendingFor(petId: String): List<PendingEntry> = pending.forPet(petId)
+
+    /** Envía un antecedente de la cola (lo usa SyncWorker). */
+    suspend fun sendPending(item: PendingEntry): AppResult<ClinicalEntry> = safeApiCall(errors) {
+        api.ownerCreateEntry(item.petId, item.request).toDomain()
     }
 
     /** Crea una nueva versión del antecedente; la anterior se conserva en el servidor. */

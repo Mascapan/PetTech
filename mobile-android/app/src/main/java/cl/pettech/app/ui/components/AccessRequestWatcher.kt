@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import cl.pettech.app.PetTechApp
 import cl.pettech.app.data.access.AccessAlerts
+import cl.pettech.app.data.sync.SyncWorker
 import cl.pettech.app.domain.model.AccessRequest
 import cl.pettech.app.domain.model.AccessStatus
 import cl.pettech.app.domain.model.AppResult
@@ -41,11 +42,16 @@ private const val POLL_MS = 5_000L
 @Composable
 fun AccessRequestWatcher(onOpenAccess: () -> Unit) {
     val context = LocalContext.current
-    val repo = remember { (context.applicationContext as PetTechApp).container.accessRepository }
+    val container = remember { (context.applicationContext as PetTechApp).container }
+    val repo = container.accessRepository
+    val pendingStore = container.pendingEntryStore
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val queue = remember { mutableStateListOf<AccessRequest>() }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    // Al entrar un tutor se (re)inicia la revisión en segundo plano cada ~1 minuto para cuando cierre la app.
+    LaunchedEffect(Unit) { AccessAlerts.scheduleSoon(context) }
 
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -58,6 +64,8 @@ fun AccessRequestWatcher(onOpenAccess: () -> Unit) {
                     }
                     // Si se respondió desde otra pantalla o venció, se quita de la ventana.
                     queue.removeAll { q -> pending.none { it.id == q.id } }
+                    // Hay conexión: si quedaron registros hechos sin internet, se envían ahora (DEC-038).
+                    if (pendingStore.count.value > 0) SyncWorker.schedule(context)
                 }
                 delay(POLL_MS)
             }

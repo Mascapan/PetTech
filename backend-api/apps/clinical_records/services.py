@@ -1,5 +1,5 @@
 """Registro y consulta de la ficha clínica, con trazabilidad completa (RN-05 a RN-08, RN-14)."""
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from apps.access_control.models import AuditEvent
@@ -26,12 +26,31 @@ def _source_attachment(pet, attachment_id):
     return att
 
 
-def create_by_owner(tutor, pet, data: dict) -> ClinicalEntry:
+def create_by_owner(tutor, pet, data: dict, client_ref=None) -> tuple[ClinicalEntry, bool]:
+    """
+    Registra un antecedente declarado por el tutor. Devuelve (antecedente, creado).
+    Con `client_ref` (registro hecho sin conexión y sincronizado después) la operación es idempotente:
+    si ese mismo registro ya llegó antes, se devuelve el existente en vez de duplicarlo.
+    """
+    if client_ref is not None:
+        existing = ClinicalEntry.objects.filter(pet=pet, client_ref=client_ref).first()
+        if existing is not None:
+            return existing, False
     data = dict(data)
     data["source_attachment"] = _source_attachment(pet, data.pop("source_attachment", None))
-    return ClinicalEntry.objects.create(
-        pet=pet, origin=Origin.OWNER_DECLARED, created_by=tutor, author_name=tutor.full_name, **data
-    )
+    try:
+        with transaction.atomic():
+            entry = ClinicalEntry.objects.create(
+                pet=pet, origin=Origin.OWNER_DECLARED, created_by=tutor, author_name=tutor.full_name,
+                client_ref=client_ref, **data,
+            )
+    except IntegrityError:
+        # Dos envíos simultáneos del mismo registro: gana el primero.
+        existing = ClinicalEntry.objects.filter(pet=pet, client_ref=client_ref).first() if client_ref else None
+        if existing is None:
+            raise
+        return existing, False
+    return entry, True
 
 
 @transaction.atomic

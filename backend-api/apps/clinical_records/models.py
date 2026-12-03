@@ -112,6 +112,11 @@ class ClinicalEntry(models.Model):
         "clinical_records.Attachment", null=True, blank=True, on_delete=models.PROTECT, related_name="derived_entries",
         help_text="Foto del carnet de la que el tutor transcribió este antecedente (OCR con confirmación).",
     )
+    client_ref = models.UUIDField(
+        "referencia del teléfono", null=True, blank=True, editable=False,
+        help_text="Identificador que genera la app al registrar sin conexión: si el envío se repite al "
+                  "sincronizar, no se duplica el antecedente.",
+    )
 
     class Meta:
         verbose_name = "antecedente clínico"
@@ -122,6 +127,10 @@ class ClinicalEntry(models.Model):
             models.CheckConstraint(
                 condition=models.Q(next_due_on__isnull=True) | models.Q(next_due_on__gte=models.F("occurred_on")),
                 name="clinical_next_after_occurred",
+            ),
+            models.UniqueConstraint(
+                fields=["pet", "client_ref"], condition=models.Q(client_ref__isnull=False),
+                name="clinical_unique_client_ref",
             ),
         ]
 

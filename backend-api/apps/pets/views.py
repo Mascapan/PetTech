@@ -1,6 +1,7 @@
 import logging
 
 from drf_spectacular.utils import extend_schema, extend_schema_view
+from django.conf import settings
 from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.exceptions import NotFound, ValidationError
@@ -10,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
 from apps.core.exceptions import Conflict
 from apps.core.permissions import IsTutor
 
@@ -44,7 +46,16 @@ class PetViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return Pet.objects.filter(owner=self.request.user).order_by("name", "created_at")
 
+    @transaction.atomic
     def perform_create(self, serializer):
+        # Límite de mascotas por tutor (RN, DEC-038). Se bloquea la fila del tutor para que dos
+        # registros simultáneos no superen el máximo.
+        owner = User.objects.select_for_update().get(pk=self.request.user.pk)
+        limit = settings.PETTECH_MAX_PETS_PER_TUTOR
+        if Pet.objects.filter(owner=owner).count() >= limit:
+            raise ValidationError({"non_field_errors": [
+                f"Puedes registrar hasta {limit} mascotas por cuenta. Elimina una para agregar otra."
+            ]})
         pet = serializer.save(owner=self.request.user)
         logger.info("Mascota creada pet_id=%s owner_id=%s", pet.pk, self.request.user.pk)
 

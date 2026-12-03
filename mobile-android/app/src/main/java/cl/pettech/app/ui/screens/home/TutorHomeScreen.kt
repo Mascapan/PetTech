@@ -2,6 +2,7 @@
 
 package cl.pettech.app.ui.screens.home
 
+import cl.pettech.app.domain.model.MAX_PETS_PER_TUTOR
 import cl.pettech.app.PetTechApp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +89,8 @@ fun TutorHomeScreen(
     var showAccount by rememberSaveable { mutableStateOf(false) }
     val themeStore = (LocalContext.current.applicationContext as PetTechApp).container.themeStore
     val appTheme by themeStore.theme.collectAsStateWithLifecycle()
+    val pendingSync by (LocalContext.current.applicationContext as PetTechApp).container.pendingEntryStore.count
+        .collectAsStateWithLifecycle()
 
     if (showAccount) {
         AccountDialog(
@@ -103,6 +106,7 @@ fun TutorHomeScreen(
             },
             theme = appTheme,
             onThemeChange = themeStore::set,
+            pendingSync = pendingSync,
         )
     }
 
@@ -191,7 +195,20 @@ fun TutorHomeScreen(
                         }
                     }
                     items(ui.pets, key = { it.id }) { pet -> PetTile(pet) { onOpenPet(pet.id) } }
-                    item { AddPetTile(onAddPet) }
+                    if (ui.pets.size < MAX_PETS_PER_TUTOR) {
+                        // Sin conexión no se crean mascotas (necesitan su código PetTech del servidor).
+                        if (ui.offlineSince == null) item { AddPetTile(onAddPet) }
+                    } else {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                "Llegaste al máximo de $MAX_PETS_PER_TUTOR mascotas por cuenta.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
                     if (ui.loaded && ui.pets.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Text(

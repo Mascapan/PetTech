@@ -90,6 +90,15 @@ private fun PetFormContent(ui: PetFormUiState, viewModel: PetFormViewModel, modi
         ui.speciesError?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
+        if (ui.species == Species.OTHER) {
+            FormTextField(
+                value = ui.speciesOther,
+                onValueChange = viewModel::onSpeciesOtherChange,
+                label = "¿Qué animal es? *",
+                error = ui.speciesOtherError,
+                supportingText = "Por ejemplo: hámster, tortuga, perico, conejo.",
+            )
+        }
 
         Text("Sexo", style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

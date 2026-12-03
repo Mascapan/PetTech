@@ -28,6 +28,7 @@ class Pet(TimeStampedModel):
     class Species(models.TextChoices):
         DOG = "DOG", "Perro"
         CAT = "CAT", "Gato"
+        OTHER = "OTHER", "Otro"
 
     class Sex(models.TextChoices):
         MALE = "MALE", "Macho"
@@ -35,6 +36,7 @@ class Pet(TimeStampedModel):
         UNKNOWN = "UNKNOWN", "No informado"
 
     MAX_CODE_ATTEMPTS = 5
+    SPECIES_OTHER_MAX = 40
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     public_code = models.CharField(
@@ -55,6 +57,10 @@ class Pet(TimeStampedModel):
     )
     name = models.CharField("nombre", max_length=60)
     species = models.CharField("especie", max_length=10, choices=Species.choices)
+    species_other = models.CharField(
+        "especie (otra)", max_length=SPECIES_OTHER_MAX, blank=True,
+        help_text="Solo si la especie es «Otro»: el tutor indica qué animal es (hámster, tortuga, perico…).",
+    )
     breed = models.CharField("raza", max_length=60, blank=True)
     sex = models.CharField("sexo", max_length=10, choices=Sex.choices, default=Sex.UNKNOWN)
     birth_date = models.DateField("fecha de nacimiento", null=True, blank=True)
@@ -81,7 +87,13 @@ class Pet(TimeStampedModel):
         indexes = [models.Index(fields=["owner", "name"], name="pets_owner_name_idx")]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(species__in=["DOG", "CAT"]), name="pets_pet_species_valid"
+                condition=models.Q(species__in=["DOG", "CAT", "OTHER"]), name="pets_pet_species_valid"
+            ),
+            # «Otro» exige indicar el animal; perro y gato no llevan texto libre.
+            models.CheckConstraint(
+                condition=(models.Q(species="OTHER") & ~models.Q(species_other=""))
+                | (~models.Q(species="OTHER") & models.Q(species_other="")),
+                name="pets_pet_species_other_consistent",
             ),
             models.CheckConstraint(
                 condition=models.Q(sex__in=["MALE", "FEMALE", "UNKNOWN"]), name="pets_pet_sex_valid"
@@ -93,6 +105,13 @@ class Pet(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.public_code})"
+
+    @property
+    def species_name(self) -> str:
+        """Especie para mostrar: «Perro», «Gato» o el animal que indicó el tutor (p. ej. «Hámster»)."""
+        if self.species == self.Species.OTHER and self.species_other:
+            return self.species_other[:1].upper() + self.species_other[1:]
+        return self.get_species_display()
 
     def save(self, *args, **kwargs):
         """Guarda la mascota; si el código público colisiona (muy improbable), genera otro."""

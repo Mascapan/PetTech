@@ -28,6 +28,7 @@ data class User(
 enum class Species(val apiValue: String, val label: String) {
     DOG("DOG", "Perro"),
     CAT("CAT", "Gato"),
+    OTHER("OTHER", "Otro"),
     ;
 
     companion object {
@@ -46,6 +47,9 @@ enum class Sex(val apiValue: String, val label: String) {
     }
 }
 
+/** Máximo de mascotas por tutor en el piloto (el servidor también lo valida). */
+const val MAX_PETS_PER_TUTOR = 3
+
 /** Perfil de la mascota. Todos sus datos son declarados por el tutor (no certificados). */
 data class Pet(
     val id: String,
@@ -53,6 +57,8 @@ data class Pet(
     val name: String,
     val species: Species?,
     val speciesLabel: String,
+    /** Solo si la especie es «Otro»: el animal que indicó el tutor (hámster, tortuga, perico…). */
+    val speciesOther: String = "",
     val breed: String,
     val sex: Sex,
     val sexLabel: String,
@@ -68,6 +74,7 @@ data class Pet(
 data class PetForm(
     val name: String,
     val species: Species,
+    val speciesOther: String = "",
     val breed: String,
     val sex: Sex,
     val birthDate: LocalDate?,

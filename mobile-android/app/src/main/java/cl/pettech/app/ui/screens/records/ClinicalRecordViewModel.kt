@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import cl.pettech.app.data.local.PhotoTools
 import cl.pettech.app.data.repository.ClinicalRecordRepository
+import cl.pettech.app.data.sync.PendingEntry
 import cl.pettech.app.domain.model.AppError
 import cl.pettech.app.domain.model.AppResult
 import cl.pettech.app.domain.model.ClinicalEntry
@@ -47,6 +48,8 @@ data class ClinicalRecordUiState(
     val photoMessage: String? = null,
     /** No hay conexión: ficha de la copia guardada en esta fecha (solo tutor, DEC-036). */
     val offlineSince: Instant? = null,
+    /** Antecedentes registrados sin conexión que todavía no llegan al servidor (DEC-038). */
+    val pending: List<PendingEntry> = emptyList(),
 ) {
     val offline: Boolean get() = offlineSince != null
 
@@ -76,6 +79,10 @@ class ClinicalRecordViewModel(
                 }
             }
             val owner = target as? RecordTarget.Owner
+            if (owner != null) {
+                val queued = repository.pendingFor(owner.petId)
+                _ui.update { it.copy(pending = queued) }
+            }
             // Tutor: muestra al instante la copia del teléfono mientras llega la versión del servidor.
             if (owner != null && _ui.value.record == null) {
                 repository.cachedRecord(owner.petId)?.let { snap -> _ui.update { it.copy(record = snap.data) } }

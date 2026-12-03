@@ -127,7 +127,7 @@ class CorrectionSerializer(ClinicalEntrySerializer):
 
 
 class PetSummarySerializer(serializers.ModelSerializer):
-    species_label = serializers.CharField(source="get_species_display", read_only=True)
+    species_label = serializers.CharField(source="species_name", read_only=True)
     photo_id = serializers.SerializerMethodField()
 
     def get_photo_id(self, obj) -> str | None:

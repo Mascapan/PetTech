@@ -56,6 +56,9 @@ class AppContainer(context: Context) {
         decrypt = offlineCipher::decryptBytes,
     )
 
+    /** Antecedentes registrados sin conexión que esperan internet (DEC-038). */
+    val pendingEntryStore = cl.pettech.app.data.sync.PendingEntryStore(offlineStore)
+
     /** Tema elegido por cada usuario (naranja por defecto); se conserva por cuenta en este teléfono. */
     val themeStore = cl.pettech.app.ui.theme.AppThemeStore(context.applicationContext)
 
@@ -64,6 +67,7 @@ class AppContainer(context: Context) {
         scope = appScope,
         onSessionEnded = {
             offlineStore.clear()
+            pendingEntryStore.onCleared()
             cl.pettech.app.data.access.AccessAlerts.clear(context.applicationContext)
         },
     )
@@ -108,7 +112,7 @@ class AppContainer(context: Context) {
 
     val authRepository = AuthRepository(api, sessionManager, errorParser)
     val petRepository = PetRepository(api, errorParser, offlineStore)
-    val clinicalRecordRepository = ClinicalRecordRepository(api, errorParser, offlineStore)
+    val clinicalRecordRepository = ClinicalRecordRepository(api, errorParser, offlineStore, pendingEntryStore)
     val accessRepository = AccessRepository(api, errorParser)
     val clinicRepository = ClinicRepository(api, errorParser)
 

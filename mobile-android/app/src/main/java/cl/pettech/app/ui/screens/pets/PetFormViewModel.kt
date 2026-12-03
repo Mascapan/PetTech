@@ -25,6 +25,8 @@ data class PetFormUiState(
     val loadingPet: Boolean = false,
     val name: String = "",
     val species: Species? = null,
+    val speciesOther: String = "",
+    val speciesOtherError: String? = null,
     val breed: String = "",
     val sex: Sex = Sex.UNKNOWN,
     val birthDateText: String = "",
@@ -66,6 +68,7 @@ class PetFormViewModel(
                             loadingPet = false,
                             name = pet.name,
                             species = pet.species,
+                            speciesOther = pet.speciesOther,
                             breed = pet.breed,
                             sex = pet.sex,
                             birthDateText = pet.birthDate?.let(Validators::formatDate).orEmpty(),
@@ -81,7 +84,10 @@ class PetFormViewModel(
     }
 
     fun onNameChange(value: String) = _ui.update { it.copy(name = value, nameError = null) }
-    fun onSpeciesChange(value: Species) = _ui.update { it.copy(species = value, speciesError = null) }
+    fun onSpeciesChange(value: Species) =
+        _ui.update { it.copy(species = value, speciesError = null, speciesOtherError = null) }
+    fun onSpeciesOtherChange(value: String) =
+        _ui.update { it.copy(speciesOther = value.take(MAX_SPECIES_OTHER), speciesOtherError = null) }
     fun onBreedChange(value: String) = _ui.update { it.copy(breed = value) }
     fun onSexChange(value: Sex) = _ui.update { it.copy(sex = value) }
     fun onBirthDateChange(value: String) = _ui.update { it.copy(birthDateText = value, birthDateError = null) }
@@ -98,11 +104,19 @@ class PetFormViewModel(
         val validated = s.copy(
             nameError = Validators.petName(s.name),
             speciesError = if (s.species == null) "Selecciona la especie." else null,
+            speciesOtherError = if (s.species == Species.OTHER && s.speciesOther.isBlank()) {
+                "Indica qué animal es (por ejemplo: hámster, tortuga, perico)."
+            } else {
+                null
+            },
             birthDateError = (birth as? BirthDateResult.Invalid)?.message,
             microchipError = Validators.microchip(s.microchip),
         )
         val species = s.species
-        if (species == null || listOf(validated.nameError, validated.birthDateError, validated.microchipError).any { it != null }) {
+        if (species == null || listOf(
+                validated.nameError, validated.birthDateError, validated.microchipError, validated.speciesOtherError,
+            ).any { it != null }
+        ) {
             _ui.value = validated
             return
         }
@@ -110,6 +124,7 @@ class PetFormViewModel(
         val form = PetForm(
             name = s.name,
             species = species,
+            speciesOther = s.speciesOther,
             breed = s.breed,
             sex = s.sex,
             birthDate = (birth as? BirthDateResult.Valid)?.date,
@@ -130,6 +145,7 @@ class PetFormViewModel(
                             errorMessage = result.error.message,
                             nameError = f["name"],
                             speciesError = f["species"],
+                            speciesOtherError = f["species_other"],
                             birthDateError = f["birth_date"],
                             microchipError = f["microchip_number"],
                             notesError = f["general_notes"],
@@ -142,6 +158,7 @@ class PetFormViewModel(
 
     companion object {
         const val MAX_NOTES = 1000
+        const val MAX_SPECIES_OTHER = 40
 
         val Factory = viewModelFactory {
             initializer {

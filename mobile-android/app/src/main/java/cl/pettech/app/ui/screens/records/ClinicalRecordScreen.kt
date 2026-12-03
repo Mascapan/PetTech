@@ -2,6 +2,8 @@
 
 package cl.pettech.app.ui.screens.records
 
+import java.time.LocalDate
+import cl.pettech.app.data.sync.PendingEntry
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,8 +113,8 @@ fun ClinicalRecordScreen(
             )
         },
         floatingActionButton = {
-            // Sin conexión la ficha es de solo lectura (DEC-036).
-            if (ui.record != null && !ui.offline) {
+            // Sin conexión el tutor puede agregar antecedentes: quedan en el teléfono y se sincronizan (DEC-038).
+            if (ui.record != null) {
                 ExtendedFloatingActionButton(
                     onClick = onAddEntry,
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -143,6 +145,9 @@ fun ClinicalRecordScreen(
                 ui.errorMessage?.let { item { ErrorBanner(it) } }
                 ui.offlineSince?.let { savedAt -> item { OfflineBanner(savedAt, onRetry = viewModel::load) } }
                 ui.photoMessage?.let { item { InfoBanner(it) } }
+                if (ui.pending.isNotEmpty()) {
+                    item { PendingSection(ui.pending) }
+                }
                 if (viewModel.isProfessional) {
                     item {
                         InfoBanner(
@@ -505,5 +510,33 @@ private fun CarnetView(entries: List<ClinicalEntry>) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+
+/** Antecedentes hechos sin internet que esperan conexión para guardarse en la ficha (DEC-038). */
+@Composable
+private fun PendingSection(pending: List<PendingEntry>) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                if (pending.size == 1) "1 registro por sincronizar" else "${pending.size} registros por sincronizar",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                "Están guardados en este teléfono y se enviarán solos cuando vuelva internet. Te avisaremos con una notificación.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            pending.forEach { item ->
+                val type = EntryType.fromApi(item.request.entryType)?.label ?: item.request.entryType
+                val date = runCatching { Validators.formatDate(LocalDate.parse(item.request.occurredOn)) }
+                    .getOrDefault(item.request.occurredOn)
+                Text("• $type: ${item.request.title} ($date)", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }

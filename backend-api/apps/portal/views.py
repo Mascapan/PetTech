@@ -420,7 +420,7 @@ class VetHomeView(ProfessionalRequiredMixin, View):
         reqs = AccessRequest.objects.filter(professional=request.user).select_related("pet", "clinic")[:50]
         rows = [{"r": r, "status": r.effective_status, "label": AccessRequest.Status(r.effective_status).label,
                  "pet_name": r.pet.name if r.is_active_grant else None,
-                 "species": r.pet.get_species_display()} for r in reqs]
+                 "species": r.pet.species_name} for r in reqs]
         return {"membership": membership, "rows": rows, "form": form, "section": "vet",
                 "has_pending": any(x["status"] == "PENDING" for x in rows)}
 

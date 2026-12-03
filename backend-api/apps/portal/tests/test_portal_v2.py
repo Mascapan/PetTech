@@ -105,7 +105,7 @@ class ClinicMetricsTests(PortalTestCase):
         self.assertEqual((k["new_patients"], k["returning_patients"]), (1, 1))  # Michi ya fue atendida hace 400 días
         self.assertEqual((k["upcoming_30d"], k["structured_pct"]), (1, 100))
         charts = r.context["m"]["charts"]
-        self.assertEqual(charts["by_species"]["values"], [1, 1])
+        self.assertEqual(charts["by_species"]["values"], [1, 1, 0])  # perro, gato, otro
         self.assertEqual(charts["per_professional"]["labels"], ["Dr. Métrica"])
         # La cuenta de la veterinaria no ve nombres de mascotas.
         self.assertNotContains(r, "Michi")

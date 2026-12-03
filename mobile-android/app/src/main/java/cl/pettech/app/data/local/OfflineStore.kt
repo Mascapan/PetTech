@@ -91,6 +91,7 @@ class OfflineStore(
     companion object {
         private const val FORMAT = "PT1"
         const val PETS = "pets"
+        const val PENDING = "pending-entries"
         fun record(petId: String) = "record-$petId"
         fun photo(attachmentId: String) = "photo-$attachmentId"
     }

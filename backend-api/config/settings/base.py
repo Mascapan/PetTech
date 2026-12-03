@@ -178,6 +178,8 @@ PETTECH_MAX_TOKENS_PER_USER = env.int("MAX_TOKENS_PER_USER", default=5)
 
 # Autorización temporal del tutor a un establecimiento (RN-12): 1 hora por defecto, configurable.
 PETTECH_ACCESS_GRANT_HOURS = env.int("ACCESS_GRANT_HOURS", default=1)
+# Máximo de mascotas por tutor (alcance del piloto; configurable).
+PETTECH_MAX_PETS_PER_TUTOR = env.int("MAX_PETS_PER_TUTOR", default=3)
 # Umbral de antigüedad de la información de un establecimiento (HU-09, HU-12). Se definirá con las clínicas en el piloto.
 PETTECH_CLINIC_STALE_DAYS = env.int("CLINIC_STALE_DAYS", default=30)
 # Recuperación de contraseña (HU-01): código de un solo uso.

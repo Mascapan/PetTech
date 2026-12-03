@@ -27,7 +27,7 @@ Los tutores ven esa advertencia. <a href="{% url 'portal:clinic-profile' %}">Act
 <div class="card"><h2>Solicitudes de acceso (últimos 14 días)</h2><div class="chart-box"><canvas id="c1"></canvas></div></div>
 </div>
 <div class="card"><h2>Actividad reciente del equipo</h2><table><thead><tr><th>Fecha</th><th>Profesional</th><th>Código PetTech</th><th>Mascota</th><th>Estado</th></tr></thead><tbody>
-{% for r in recent %}<tr><td>{{ r.created_at|date:"d-m-Y H:i" }}</td><td>{{ r.professional.full_name }}</td><td class="code">{{ r.pet.public_code }}</td><td>{{ r.pet.get_species_display }}</td>
+{% for r in recent %}<tr><td>{{ r.created_at|date:"d-m-Y H:i" }}</td><td>{{ r.professional.full_name }}</td><td class="code">{{ r.pet.public_code }}</td><td>{{ r.pet.species_name }}</td>
 <td>{% with s=r.effective_status %}<span class="tag {% if s == 'APPROVED' %}t-green{% elif s == 'PENDING' %}t-amber{% elif s == 'FINISHED' %}t-blue{% elif s == 'EXPIRED' %}t-grey{% else %}t-red{% endif %}">{% if s == 'APPROVED' %}Autorizada{% elif s == 'PENDING' %}Pendiente{% elif s == 'EXPIRED' %}Expirada{% elif s == 'REJECTED' %}Rechazada{% elif s == 'FINISHED' %}Finalizada{% else %}Revocada{% endif %}</span>{% endwith %}</td></tr>
 {% empty %}<tr><td colspan="5" class="muted">Sin actividad.</td></tr>{% endfor %}</tbody></table>
 <p class="muted">La veterinaria no ve la ficha clínica: solo sus profesionales autorizados, y únicamente con permiso vigente del tutor.</p></div>

@@ -1,20 +1,25 @@
 package cl.pettech.app.ui.screens.records
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cl.pettech.app.data.repository.ClinicalRecordRepository
+import cl.pettech.app.data.sync.SyncWorker
 import cl.pettech.app.domain.model.AppResult
 import cl.pettech.app.domain.model.EntryForm
 import cl.pettech.app.domain.model.EntryType
 import cl.pettech.app.domain.model.RecordTarget
+import cl.pettech.app.domain.model.isConnectivity
 import cl.pettech.app.domain.validation.BirthDateResult
 import cl.pettech.app.domain.validation.Validators
 import cl.pettech.app.ui.appContainer
 import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,12 +41,15 @@ data class EntryFormUiState(
     val loadingEntry: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
+    /** Se guardó en el teléfono porque no había internet; se sincronizará solo (DEC-038). */
+    val savedOffline: Boolean = false,
 )
 
 /** Registro de un antecedente nuevo o corrección versionada de uno existente (RNF-11). */
 class EntryFormViewModel(
     private val repository: ClinicalRecordRepository,
     savedStateHandle: SavedStateHandle,
+    private val appContext: Context,
 ) : ViewModel() {
 
     val target: RecordTarget = savedStateHandle.recordTarget()
@@ -136,16 +144,29 @@ class EntryFormViewModel(
             isActive = if (s.type.hasActiveFlag) s.isActive else true,
         )
         _ui.update { it.copy(saving = true, errorMessage = null) }
+        val owner = target as? RecordTarget.Owner
+        // Referencia del teléfono: la misma si se guarda ahora o si se envía después desde la cola.
+        val clientRef = UUID.randomUUID().toString()
         viewModelScope.launch {
             val result = if (correctingId != null) {
                 repository.correct(target, correctingId, form, s.reason)
             } else {
-                repository.create(target, form)
+                repository.create(target, form, clientRef.takeIf { owner != null })
             }
             when (result) {
                 is AppResult.Success -> _ui.update { it.copy(saving = false, saved = true) }
-                is AppResult.Failure -> _ui.update {
-                    it.copy(saving = false, errorMessage = result.error.message, errors = result.error.fieldErrors)
+                is AppResult.Failure -> {
+                    // Sin internet, el tutor no pierde lo que escribió: queda en el teléfono y se envía al volver
+                    // la conexión. Las correcciones y los registros del profesional siguen exigiendo conexión.
+                    if (owner != null && correctingId == null && result.error.isConnectivity) {
+                        repository.enqueueOffline(owner.petId, form, clientRef)
+                        SyncWorker.schedule(appContext)
+                        _ui.update { it.copy(saving = false, saved = true, savedOffline = true) }
+                    } else {
+                        _ui.update {
+                            it.copy(saving = false, errorMessage = result.error.message, errors = result.error.fieldErrors)
+                        }
+                    }
                 }
             }
         }
@@ -153,7 +174,10 @@ class EntryFormViewModel(
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { EntryFormViewModel(appContainer().clinicalRecordRepository, createSavedStateHandle()) }
+            initializer {
+                val app = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
+                EntryFormViewModel(appContainer().clinicalRecordRepository, createSavedStateHandle(), app)
+            }
         }
     }
 }

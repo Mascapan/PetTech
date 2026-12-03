@@ -43,6 +43,7 @@ data class PetDto(
     @SerialName("public_code") val publicCode: String,
     val name: String,
     val species: String,
+    @SerialName("species_other") val speciesOther: String = "",
     @SerialName("species_label") val speciesLabel: String = "",
     val breed: String = "",
     val sex: String = "UNKNOWN",
@@ -62,6 +63,7 @@ data class PetPhotoDto(@SerialName("photo_id") val photoId: String)
 data class PetWriteRequest(
     val name: String,
     val species: String,
+    @SerialName("species_other") val speciesOther: String = "",
     val breed: String,
     val sex: String,
     @SerialName("birth_date") val birthDate: String?,
@@ -166,6 +168,8 @@ data class EntryWriteRequest(
     val reason: String? = null,
     /** Foto del carnet de la que se transcribió (solo tutor, flujo OCR). No se envía si es null. */
     @SerialName("source_attachment") val sourceAttachment: String? = null,
+    /** Referencia generada en el teléfono: evita duplicados si el envío se repite (DEC-038). */
+    @SerialName("client_ref") val clientRef: String? = null,
 )
 
 @Serializable

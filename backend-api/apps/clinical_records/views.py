@@ -1,6 +1,8 @@
+import uuid
 from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
@@ -58,8 +60,20 @@ class OwnerEntryCreateView(APIView):
         pet = get_object_or_404(Pet, pk=pet_id, owner=request.user)
         serializer = ClinicalEntrySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        entry = services.create_by_owner(request.user, pet, serializer.validated_data)
-        return Response(ClinicalEntrySerializer(entry).data, status=status.HTTP_201_CREATED)
+        client_ref = _client_ref(request.data.get("client_ref"))
+        entry, created = services.create_by_owner(request.user, pet, serializer.validated_data, client_ref)
+        return Response(ClinicalEntrySerializer(entry).data,
+                        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
+def _client_ref(raw):
+    """Referencia opcional que envía la app al sincronizar un registro hecho sin conexión (UUID)."""
+    if raw in (None, ""):
+        return None
+    try:
+        return uuid.UUID(str(raw))
+    except ValueError:
+        raise ValidationError({"client_ref": ["Referencia inválida."]})
 
 
 class OwnerEntryCorrectView(APIView):

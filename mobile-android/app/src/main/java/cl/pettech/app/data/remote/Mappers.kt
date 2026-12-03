@@ -40,6 +40,7 @@ fun PetDto.toDomain(): Pet {
         name = name,
         species = parsedSpecies,
         speciesLabel = speciesLabel.ifBlank { parsedSpecies?.label ?: species },
+        speciesOther = speciesOther,
         breed = breed,
         sex = parsedSex,
         sexLabel = sexLabel.ifBlank { parsedSex.label },
@@ -54,6 +55,7 @@ fun PetDto.toDomain(): Pet {
 fun PetForm.toRequest(): PetWriteRequest = PetWriteRequest(
     name = name.trim(),
     species = species.apiValue,
+    speciesOther = if (species == Species.OTHER) speciesOther.trim() else "",
     breed = breed.trim(),
     sex = sex.apiValue,
     birthDate = birthDate?.toString(), // ISO-8601: aaaa-mm-dd

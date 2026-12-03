@@ -9,6 +9,10 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.NetworkType
+import androidx.work.ExistingWorkPolicy
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -29,7 +33,9 @@ import java.util.concurrent.TimeUnit
 /**
  * Avisos de solicitudes de acceso a la ficha clínica (HU-17).
  * Sin servicios push (sin Firebase, CLAUDE.md): con la app abierta se consulta la API cada pocos segundos
- * (AccessRequestWatcher) y en segundo plano cada 15 minutos (mínimo de WorkManager).
+ * (AccessRequestWatcher). Con la app cerrada, una revisión encadenada cada ~1 minuto (trabajo único que se
+ * reprograma a sí mismo) más una periódica de 15 minutos como respaldo por si la cadena se corta (DEC-038).
+ * Android puede postergarlas cuando el teléfono está en reposo profundo (Doze); eso solo lo evita un push real.
  * Cada solicitud se avisa una sola vez; la notificación no incluye datos clínicos.
  */
 object AccessAlerts {
@@ -39,6 +45,8 @@ object AccessAlerts {
     private const val PREFS = "pettech_access_alerts"
     private const val KEY_SEEN = "seen_ids"
     private const val PERIODIC = "pettech-access-check"
+    private const val SOON = "pettech-access-soon"
+    private const val SOON_DELAY_SECONDS = 60L
 
     /** Pide a la navegación abrir la pantalla de solicitudes (al tocar la notificación). */
     val openAccessRequested = MutableStateFlow(false)
@@ -58,6 +66,16 @@ object AccessAlerts {
     fun schedule(context: Context) {
         val request = PeriodicWorkRequestBuilder<AccessCheckWorker>(15, TimeUnit.MINUTES).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
+        scheduleSoon(context)
+    }
+
+    /** Próxima revisión en ~1 minuto (cuando haya internet). Cada ejecución programa la siguiente. */
+    fun scheduleSoon(context: Context) {
+        val request = OneTimeWorkRequestBuilder<AccessCheckWorker>()
+            .setInitialDelay(SOON_DELAY_SECONDS, TimeUnit.SECONDS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(SOON, ExistingWorkPolicy.REPLACE, request)
     }
 
     /** Devuelve las solicitudes pendientes que aún no se habían avisado y las marca como avisadas. */
@@ -110,8 +128,13 @@ class AccessCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         val session = container.sessionManager.state.first { it !is SessionState.Loading }
         if (session !is SessionState.LoggedIn || session.user.role != Role.TUTOR) return Result.success()
         val pending = (container.accessRepository.list(AccessStatus.PENDING) as? AppResult.Success)?.data
-            ?: return Result.success()
-        AccessAlerts.takeNew(applicationContext, pending).forEach { AccessAlerts.notify(applicationContext, it) }
+        if (pending != null) {
+            AccessAlerts.takeNew(applicationContext, pending).forEach { AccessAlerts.notify(applicationContext, it) }
+        }
+        // De paso, si quedaron registros hechos sin internet, se intenta enviarlos (DEC-038).
+        if (container.pendingEntryStore.count.value > 0) cl.pettech.app.data.sync.SyncWorker.schedule(applicationContext)
+        // Mantiene la cadena de revisiones mientras haya un tutor con sesión iniciada.
+        AccessAlerts.scheduleSoon(applicationContext)
         return Result.success()
     }
 }

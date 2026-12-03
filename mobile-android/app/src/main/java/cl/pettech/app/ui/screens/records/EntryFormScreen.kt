@@ -2,6 +2,8 @@
 
 package cl.pettech.app.ui.screens.records
 
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -41,7 +43,19 @@ fun EntryFormScreen(
     viewModel: EntryFormViewModel = viewModel(factory = EntryFormViewModel.Factory),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    LaunchedEffect(ui.saved) { if (ui.saved) onSaved() }
+    val context = LocalContext.current
+    LaunchedEffect(ui.saved) {
+        if (ui.saved) {
+            if (ui.savedOffline) {
+                Toast.makeText(
+                    context,
+                    "Sin internet: quedó guardado en el teléfono y se sincronizará solo cuando vuelva la conexión.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+            onSaved()
+        }
+    }
     val professional = viewModel.target is RecordTarget.Professional
 
     Scaffold(
